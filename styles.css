@@ -358,7 +358,9 @@ button, input, select {
   gap: 5px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 1px 0;
+  padding: 1px 14px 1px 0;
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
 }
 .chips-scroll::-webkit-scrollbar {
   display: none;
@@ -539,8 +541,18 @@ button, input, select {
   scrollbar-width: thin;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 11px;
+}
+
+.q-gesture-hint {
+  margin-top: auto;
+  padding-top: 4px;
+  text-align: center;
+  font-size: 10.5px;
+  color: #9CA3AF;
+  letter-spacing: 0.1px;
+  user-select: none;
 }
 
 .q-top-block {
@@ -834,11 +846,11 @@ button, input, select {
   background: rgba(255, 255, 255, 0.96);
   color: var(--text);
   border-radius: 15px;
-  padding: 11px 12px;
+  padding: 12px 13px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 10px;
 }
 
 .player-qmeta {

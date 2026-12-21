@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Ôn Thi Ô Tô Đài Loan — 1.100 Câu Tiếng Việt (ROC 115)</title>
+  <title>Ôn Thi Ô Tô Đài Loan — MagicOS 11 (1.100 Câu ROC 115)</title>
   <meta name="description" content="Ứng dụng ôn thi lý thuyết lái xe ô tô Đài Loan trọn bộ 1.100 câu Tiếng Việt chính thức (1.090 câu trắc nghiệm + 10 câu video + MP3 + Thi thử 50 câu)." />
-  <meta name="theme-color" content="#F2F4F8" />
+  <meta name="theme-color" content="#EEF2F8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Ôn Thi Ô Tô TW" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./icons/favicon-96.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./styles.css?v=2.0.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.0" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- MagicOS 11 Frosted Top Header (Zero-Overlap Flex Lock) -->
+    <!-- MagicOS 11 Top Header (Zero-overlap flex architecture) -->
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
@@ -26,17 +26,40 @@
             <div class="brand-sub" id="countdownSub">Thi 26/01 • Đại Từ (三峽)</div>
           </div>
         </div>
-        <button class="magic-capsule" id="topProgressPill" type="button" title="Mở bảng 1.100 câu">
-          <span class="mc-dot"></span>
-          <span id="topProgressText">0 / 1100</span>
-        </button>
+
+        <div class="topbar-right">
+          <button class="circle-icon-btn" id="btnToggleSearch" type="button" aria-label="Tìm nhanh câu hỏi" title="Tìm số câu hoặc từ khóa">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <span class="search-dot" id="searchActiveDot" style="display:none;"></span>
+          </button>
+
+          <button class="magic-capsule" id="topProgressPill" type="button" title="Mở bảng 1.100 câu">
+            <span class="capsule-dot"></span>
+            <span id="topProgressText">0 / 1100</span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- Slim Install Strip (Only on Browser before Add-to-Home / APK) -->
+    <!-- Collapsible Search Drawer (Takes 0px height until tapped) -->
+    <div class="search-drawer" id="searchDrawer">
+      <div class="search-drawer-inner">
+        <svg class="search-lead-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+        </svg>
+        <input type="search" id="searchInput" class="search-input" placeholder="Nhập số câu (1–1090), mã video hoặc từ khóa..." />
+        <button class="search-clear" id="searchClear" type="button" aria-label="Xóa tìm kiếm">✕</button>
+      </div>
+    </div>
+
+    <!-- Compact Install Strip (Web only, dismissible) -->
     <div class="install-bar" id="installBar" style="display:none;">
       <div class="install-card">
-        <div class="install-msg" id="installText">Cài ra màn hình điện thoại như App thật</div>
+        <span class="install-text" id="installText">Cài ra màn hình chính như App thật</span>
         <div class="install-actions">
           <button class="btn-xs primary" id="btnInstallAction" type="button">Cài</button>
           <button class="btn-xs ghost" id="btnDismissInstall" type="button" aria-label="Đóng">✕</button>
@@ -44,398 +67,418 @@
       </div>
     </div>
 
-    <!-- Single-Screen Viewport Main Stage -->
-    <main class="stage">
-      <!-- ================= TAB 1: HỌC ĐỀ 1.100 CÂU ================= -->
+    <!-- Single-Screen Workspace -->
+    <main class="workspace">
+      <!-- TAB 1: HỌC ĐỀ (1.100 CÂU — GỌN TRONG 1 KHUÔN HÌNH) -->
       <section id="tab-study" class="tab-panel active">
-        <!-- Unified 34px MagicOS Control Strip -->
+        <!-- Single 32px Control Strip: Filter Chips + Mode Capsule -->
         <div class="control-strip">
-          <div class="control-normal" id="controlNormalRow">
-            <button class="icon-pill search-trigger" id="btnToggleSearch" type="button" title="Tìm câu hỏi">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
-              <span id="activeSearchBadge" class="search-dot" style="display:none;"></span>
-            </button>
-
-            <div class="chips-scroll" id="filterChips">
-              <button class="chip active" data-filter="all" type="button">Tất cả 1100</button>
-              <button class="chip" data-filter="video" type="button">Video 10</button>
-              <button class="chip" data-filter="image" type="button">Biển báo 192</button>
-              <button class="chip" data-filter="p1" type="button">P1 Luật 424</button>
-              <button class="chip" data-filter="p2" type="button">P2 Nhường 230</button>
-              <button class="chip" data-filter="p3" type="button">P3 An toàn 436</button>
-              <button class="chip" data-filter="wrong" id="chipWrong" type="button">Sai (0)</button>
-              <button class="chip" data-filter="star" id="chipStar" type="button">Lưu (0)</button>
-            </div>
-
-            <div class="mode-capsule" role="group" aria-label="Chế độ học">
-              <button class="mode-btn active" id="modeReveal" type="button" title="Hiện sẵn đáp án đúng">Đáp án</button>
-              <button class="mode-btn" id="modeQuiz" type="button" title="Ẩn đáp án để tự chọn">Tự chọn</button>
-            </div>
+          <div class="chips-scroll" id="filterChips">
+            <button class="chip active" data-filter="all" type="button">Tất cả 1100</button>
+            <button class="chip" data-filter="video" type="button">Video 10</button>
+            <button class="chip" data-filter="image" type="button">Biển báo 192</button>
+            <button class="chip" data-filter="p1" type="button">P1 Luật 424</button>
+            <button class="chip" data-filter="p2" type="button">P2 Nhường 230</button>
+            <button class="chip" data-filter="p3" type="button">P3 Xe 436</button>
+            <button class="chip" data-filter="wrong" id="chipWrong" type="button">Sai 0</button>
+            <button class="chip" data-filter="star" id="chipStar" type="button">Lưu 0</button>
           </div>
 
-          <!-- Expandable Full-Width Search Row (No Clipped Placeholder!) -->
-          <div class="control-search" id="controlSearchRow" style="display:none;">
-            <svg class="s-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
-            <input type="search" id="searchInput" class="search-input" placeholder="Nhập số câu (1–1090), mã video hoặc từ khóa..." />
-            <button class="search-clear" id="searchClear" type="button" aria-label="Xóa">✕</button>
-            <button class="search-done" id="btnCloseSearch" type="button">Xong</button>
+          <div class="mode-switch" role="group" aria-label="Chế độ học">
+            <button class="mode-btn active" id="modeReveal" type="button" title="Hiện sẵn đáp án đúng">Đáp án</button>
+            <button class="mode-btn" id="modeQuiz" type="button" title="Ẩn đáp án để tự bấm chọn">Tự chọn</button>
           </div>
         </div>
 
-        <!-- Flex-1 Single-Screen Squircle Question Card -->
+        <!-- MagicOS Spatial Glass Question Card -->
         <article class="q-card" id="studyCard">
+          <!-- Single-Line Non-Wrapping Meta Header -->
           <div class="q-meta">
-            <span class="badge badge-num" id="studyBadgeNum">Câu 1 / 1090</span>
-            <span class="q-topic" id="studyBadgeTopic">Phần 1</span>
+            <span class="badge badge-num" id="studyBadgeNum">Câu 1/1090</span>
+            <span class="q-topic-inline" id="studyBadgeTopic">Phần 1</span>
             <div class="q-actions">
-              <button class="mini-action" id="btnPlaySingleMp3" type="button" title="Nghe đọc câu này">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.8 5.8a9 9 0 0 1 0 12.4"></path></svg>
-                <span id="lblSingleMp3">Nghe</span>
+              <button class="icon-btn" id="btnPlaySingleMp3" type="button" title="Nghe đọc câu hỏi & đáp án">
+                <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <span id="singleMp3Label">Nghe</span>
               </button>
-              <button class="mini-action" id="btnToggleStar" type="button" title="Lưu câu này">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                <span id="lblStar">Lưu</span>
+              <button class="icon-btn icon-only" id="btnToggleStar" type="button" aria-label="Đánh dấu câu hỏi" title="Lưu câu hỏi">
+                <svg class="svg-ico" id="starSvgIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
               </button>
             </div>
           </div>
 
-          <div class="q-body" id="studyBody">
-            <div class="q-media" id="studyMedia" style="display:none;"></div>
-            <p class="q-stem" id="studyStem"></p>
-            <div class="options-list" id="studyOptions"></div>
-            <div class="q-note" id="studyNote" style="display:none;"></div>
+          <!-- Adaptive Question Body (Fits 1 screen; scrolls internally only if oversized) -->
+          <div class="q-body" id="studyCardBody">
+            <div class="q-top-block">
+              <div class="q-media" id="studyMedia" style="display:none;"></div>
+              <p class="q-stem" id="studyStem"></p>
+            </div>
+
+            <div class="q-bottom-block">
+              <div class="options-list" id="studyOptions"></div>
+              <div class="q-note" id="studyNote" style="display:none;"></div>
+            </div>
           </div>
         </article>
 
-        <!-- Pinned Compact Navigation Bar -->
+        <!-- Pinned Thumb Action Bar (Always visible right above bottom dock) -->
         <div class="nav-row">
           <button class="nav-btn" id="btnPrevQ" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
             <span>Trước</span>
           </button>
-          <button class="nav-btn center-pill" id="btnOpenGrid" type="button" title="Chọn nhanh số câu">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
+
+          <button class="nav-btn center-pill" id="btnOpenGrid" type="button" title="Chọn nhanh câu bất kỳ">
+            <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
             <span id="navPosLabel">1 / 1100</span>
           </button>
+
           <button class="nav-btn primary" id="btnNextQ" type="button">
             <span>Tiếp</span>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
           </button>
         </div>
       </section>
 
-      <!-- ================= TAB 2: ĐÀI MP3 RẢNH TAY ================= -->
+      <!-- TAB 2: ĐÀI MP3 RẢNH TAY (1 KHUÔN HÌNH MAGICOS MEDIA) -->
       <section id="tab-audio" class="tab-panel">
-        <div class="audio-shell">
-          <div class="audio-header-card">
-            <div class="audio-top-row">
-              <div class="audio-title-wrap">
-                <span class="audio-live-pill">MP3</span>
-                <span class="audio-title">Đài Ôn Thi Rảnh Tay</span>
-              </div>
-              <span class="audio-counter" id="audioCounterLabel">1 / 1100</span>
+        <div class="player-card">
+          <div class="player-top">
+            <div class="player-title-wrap">
+              <span class="live-wave" id="audioWaveDot"></span>
+              <strong>Đài MP3 Rảnh Tay</strong>
             </div>
-            <select id="audioPlaylistSelect" class="magic-select">
-              <option value="all">Trọn bộ 1.100 câu (Câu 1 → Video 10)</option>
-              <option value="video">10 Câu Video nhận diện nguy hiểm</option>
-              <option value="image">192 Câu Biển báo &amp; Vạch kẻ đường</option>
-              <option value="p1">Phần 1: Luật, Cồn &amp; Mức phạt (424 câu)</option>
-              <option value="p2">Phần 2: Nhường đường &amp; Ngã tư (230 câu)</option>
-              <option value="p3">Phần 3: Cao tốc, Tai nạn &amp; Xe (436 câu)</option>
-              <option value="wrong">Nghe lại các câu từng làm sai</option>
-              <option value="star">Nghe lại các câu đã lưu dấu</option>
-            </select>
+            <span class="player-counter" id="audioCounterLabel">1 / 1100</span>
           </div>
 
-          <div class="q-card audio-qcard">
-            <div class="q-meta">
+          <select id="audioPlaylistSelect" class="player-select" aria-label="Chọn danh sách phát MP3">
+            <option value="all">Trọn bộ 1.100 câu (Câu 1 → Video 10)</option>
+            <option value="video">10 Câu Video nhận diện nguy hiểm</option>
+            <option value="image">192 Câu Biển báo & Vạch kẻ đường</option>
+            <option value="p1">Phần 1: Quan niệm, Cồn & Mức phạt (424)</option>
+            <option value="p2">Phần 2: Nhường người đi bộ & Rẽ (230)</option>
+            <option value="p3">Phần 3: Cao tốc, Đèn & Kiểm tra xe (436)</option>
+            <option value="wrong">Nghe lại các câu từng làm sai</option>
+            <option value="star">Nghe lại các câu đã đánh dấu</option>
+          </select>
+
+          <div class="player-qbox">
+            <div class="player-qmeta">
               <span class="badge badge-num" id="audioQBadge">Câu 1</span>
-              <span class="q-topic" id="audioTopicLabel"></span>
+              <span class="q-topic-inline" id="audioTopicLabel"></span>
             </div>
-            <div class="q-body">
-              <div id="audioMediaPreview" class="q-media" style="display:none;"></div>
-              <p class="q-stem" id="audioQStem"></p>
-              <div class="audio-ans-card" id="audioAnsBox"></div>
-            </div>
+            <div id="audioMediaPreview" class="player-media" style="display:none;"></div>
+            <div id="audioQStem" class="player-stem"></div>
+            <div class="player-ans-box" id="audioAnsBox"></div>
           </div>
 
-          <div class="audio-console">
-            <div class="audio-sub-controls">
-              <div class="speed-pills" role="group" aria-label="Tốc độ đọc">
+          <div class="player-footer">
+            <div class="player-controls">
+              <button class="p-btn" id="btnAudioPrev" type="button" title="Câu trước" aria-label="Câu trước">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                  <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"></path>
+                </svg>
+              </button>
+              <button class="p-btn play-main" id="btnAudioPlayPause" type="button" title="Phát / Tạm dừng" aria-label="Phát hoặc tạm dừng">
+                <svg id="audioPlaySvg" viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
+                  <path d="M8 5v14l11-7z"></path>
+                </svg>
+              </button>
+              <button class="p-btn" id="btnAudioNext" type="button" title="Câu tiếp" aria-label="Câu tiếp">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                  <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="speed-row">
+              <div class="speed-pills">
                 <button class="speed-pill active" data-rate="1" type="button">1.0x</button>
                 <button class="speed-pill" data-rate="1.25" type="button">1.25x</button>
                 <button class="speed-pill" data-rate="1.5" type="button">1.5x</button>
               </div>
-              <label class="jump-inline">
+              <div class="jump-inline">
                 <span>Câu:</span>
-                <input type="number" id="audioJumpInput" min="1" max="1100" placeholder="1–1100" />
-              </label>
+                <input type="number" id="audioJumpInput" min="1" max="1100" placeholder="1-1100" />
+              </div>
             </div>
-
-            <div class="player-controls">
-              <button class="p-btn" id="btnAudioPrev" type="button" title="Câu trước">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></line></svg>
-              </button>
-              <button class="p-btn play-main" id="btnAudioPlayPause" type="button" title="Phát / Tạm dừng">
-                <span id="audioPlayIconWrap" class="play-ico-wrap">▶</span>
-              </button>
-              <button class="p-btn" id="btnAudioNext" type="button" title="Câu tiếp">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></line></svg>
-              </button>
-            </div>
-            <div class="audio-hint">Chỉ đọc Câu hỏi + Đáp án đúng để ghi nhớ thẳng không bị nhiễu</div>
           </div>
         </div>
       </section>
 
-      <!-- ================= TAB 3: THI THỬ 50 CÂU CHUẨN MVDIS ================= -->
+      <!-- TAB 3: THI THỬ 50 CÂU CHUẨN MVDIS -->
       <section id="tab-exam" class="tab-panel">
-        <!-- View A: Compact Single-Screen Exam Intro -->
+        <!-- Exam Intro View (Fits 1 screen) -->
         <div id="examIntroView" class="exam-intro-shell">
-          <div class="exam-hero-card">
+          <div class="exam-hero">
             <div class="exam-hero-head">
-              <div class="exam-icon-circle">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+              <div class="exam-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 11l3 3L22 4"></path>
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
               </div>
-              <div class="exam-hero-titles">
-                <h2>Thi Thử Chuẩn Máy MVDIS (ROC 115)</h2>
-                <p>Đúng cấu trúc đề mới tại Đại Từ (大慈駕訓班)</p>
+              <div>
+                <h2>Thi Thử Máy Đài Loan (ROC 115)</h2>
+                <p>Chuẩn cấu trúc đề tại Đại Từ (大慈駕訓班)</p>
               </div>
             </div>
 
-            <div class="exam-bento-grid">
-              <div class="bento-tile">
+            <div class="exam-rules-grid">
+              <div class="rule-box">
                 <strong>50 Câu / Đề</strong>
                 <span>45 trắc nghiệm + 5 Video</span>
               </div>
-              <div class="bento-tile">
+              <div class="rule-box">
                 <strong>85 / 100 Đậu</strong>
-                <span>2đ/câu • Sai tối đa 7 câu</span>
+                <span>2 điểm/câu • Sai tối đa 7</span>
               </div>
-              <div class="bento-tile">
+              <div class="rule-box">
                 <strong>30 Phút</strong>
-                <span>100% chọn 1 trong 3</span>
+                <span>Trắc nghiệm 3 chọn 1</span>
               </div>
-              <div class="bento-tile">
+              <div class="rule-box">
                 <strong id="examCoverageStat">0 / 1100</strong>
-                <span>Câu anh đã từng thi qua</span>
+                <span>Câu đã từng bốc thi</span>
               </div>
             </div>
 
             <label class="prefer-row">
               <input type="checkbox" id="chkPreferUnseen" checked />
-              <span>Ưu tiên bốc câu chưa làm để quét hết 1.100 câu</span>
+              <span>Ưu tiên bốc câu chưa thi để quét hết 1.100 câu</span>
             </label>
 
-            <button class="magic-cta" id="btnStartExam" type="button">Bắt Đầu Đề Thi 50 Câu Mới</button>
-          </div>
+            <button class="big-cta" id="btnStartExam" type="button">Bắt Đầu Đề 50 Câu Mới</button>
 
-          <div id="examHistoryBox" class="exam-history-card" style="display:none;">
-            <div class="subcard-title">Lịch sử đề vừa làm</div>
-            <div id="examHistoryList" class="history-scroll"></div>
+            <div id="examHistoryBox" class="exam-history-box" style="display:none;">
+              <div class="history-label">Kết quả gần đây</div>
+              <div id="examHistoryList" class="exam-history-list"></div>
+            </div>
           </div>
         </div>
 
-        <!-- View B: Single-Screen Active Exam -->
+        <!-- Active Exam View (Locked 1-Screen Layout) -->
         <div id="examActiveView" class="exam-active-shell" style="display:none;">
-          <div class="exam-status-bar">
-            <span id="examProgressText" class="exam-prog-txt">Câu 1/50 • Đã chọn 0/50</span>
-            <div class="exam-bar-right">
-              <button class="mini-action" id="btnExamGrid" type="button">Bảng 50</button>
-              <span class="timer-pill" id="examTimerText">30:00</span>
+          <div class="exam-topbar">
+            <span id="examProgressText">Câu 1/50 • Đã chọn 0/50</span>
+            <div class="exam-top-right">
+              <span class="timer-badge" id="examTimerText">30:00</span>
+              <button class="exam-grid-chip" id="btnExamGrid" type="button">Bảng 50</button>
             </div>
           </div>
 
           <article class="q-card">
             <div class="q-meta">
-              <span class="badge badge-num" id="examQNumBadge">Câu 1 / 50</span>
-              <span class="q-topic" id="examBankIdBadge">Đề gốc #1</span>
+              <span class="badge badge-num" id="examQNumBadge">Câu 1/50</span>
+              <span class="q-topic-inline" id="examBankIdBadge">Đề gốc #1</span>
             </div>
-            <div class="q-body" id="examBody">
-              <div class="q-media" id="examMedia" style="display:none;"></div>
-              <p class="q-stem" id="examStem"></p>
-              <div class="options-list" id="examOptions"></div>
+
+            <div class="q-body">
+              <div class="q-top-block">
+                <div class="q-media" id="examMedia" style="display:none;"></div>
+                <p class="q-stem" id="examStem"></p>
+              </div>
+              <div class="q-bottom-block">
+                <div class="options-list" id="examOptions"></div>
+              </div>
             </div>
           </article>
 
           <div class="nav-row">
             <button class="nav-btn" id="btnExamPrev" type="button">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
               <span>Trước</span>
             </button>
-            <button class="nav-btn danger-pill" id="btnExamSubmit" type="button">Nộp Bài</button>
+            <button class="nav-btn danger-pill" id="btnExamSubmit" type="button">Nộp bài</button>
             <button class="nav-btn primary" id="btnExamNext" type="button">
               <span>Tiếp</span>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
             </button>
           </div>
         </div>
 
-        <!-- View C: Single-Screen Result & Scrollable Review -->
-        <div id="examResultView" class="exam-result-shell" style="display:none;">
+        <!-- Exam Result View (Internal Smooth Scroll) -->
+        <div id="examResultView" class="scroll-pane" style="display:none;">
           <div id="examResultBanner" class="result-banner pass"></div>
           <div class="result-actions">
             <button class="nav-btn primary" id="btnRetryNewExam" type="button" style="flex:1;">Làm Đề 50 Câu Khác</button>
             <button class="nav-btn" id="btnBackExamIntro" type="button">Về trang thi</button>
           </div>
-          <div id="examReviewList" class="review-scroll"></div>
+          <div id="examReviewList" class="review-list"></div>
         </div>
       </section>
 
-      <!-- ================= TAB 4: SỔ TAY (SEGMENTED SINGLE-SCREEN) ================= -->
+      <!-- TAB 4: SỔ TAY (CÂU SAI, MẸO NHỚ & TÀI LIỆU GỐC) -->
       <section id="tab-docs" class="tab-panel">
-        <div class="docs-shell">
-          <!-- MagicOS 3-Segment Switch (Zero Long Vertical Page Scroll!) -->
-          <div class="docs-segment" role="tablist">
-            <button class="docs-seg-btn active" data-subtab="sub-review" type="button">Tiến độ &amp; Điểm thi</button>
-            <button class="docs-seg-btn" data-subtab="sub-tips" type="button">Mẹo nhớ số</button>
-            <button class="docs-seg-btn" data-subtab="sub-files" type="button">File gốc &amp; App</button>
-          </div>
-
-          <!-- Sub-panel 1: Câu sai, Đánh dấu & Trường thi Đại Từ -->
-          <div id="sub-review" class="docs-subpanel active">
-            <div class="magic-card">
-              <div class="subcard-head">
-                <span class="subcard-title">Kho câu cần ôn kỹ</span>
-                <button class="text-danger-btn" id="btnClearWrong" type="button">Xóa DS sai</button>
-              </div>
-              <div class="stat-row">
-                <button class="stat-tile wrong-tile" id="btnJumpWrong" type="button">
-                  <span class="num" id="statWrongCount">0</span>
-                  <strong>Câu từng làm sai</strong>
-                  <small>Chạm để ôn riêng</small>
-                </button>
-                <button class="stat-tile star-tile" id="btnJumpStar" type="button">
-                  <span class="num" id="statStarCount">0</span>
-                  <strong>Câu đã lưu dấu</strong>
-                  <small>Chạm để mở ngay</small>
-                </button>
-              </div>
-              <div class="progress-block">
-                <div class="progress-labels">
-                  <span id="statSeenSummary">Đã học qua: 0 / 1100 câu (0%)</span>
-                </div>
-                <div class="progress-track">
-                  <div class="progress-fill" id="statProgressBar" style="width:0%;"></div>
-                </div>
-              </div>
+        <div class="scroll-pane">
+          <div class="section-card">
+            <h3>Kho Câu Cần Ôn Kỹ</h3>
+            <div class="stat-row">
+              <button class="stat-btn" id="btnJumpWrong" type="button">
+                <span class="num" style="color:var(--red);" id="statWrongCount">0</span>
+                <span class="stat-title">Câu từng làm sai</span>
+                <small>Bấm để ôn riêng</small>
+              </button>
+              <button class="stat-btn" id="btnJumpStar" type="button">
+                <span class="num" style="color:var(--amber);" id="statStarCount">0</span>
+                <span class="stat-title">Câu đánh dấu</span>
+                <small>Bấm để xem ngay</small>
+              </button>
             </div>
-
-            <div class="magic-card">
-              <div class="subcard-title">Điểm học &amp; thi ngày 26/01</div>
-              <div class="school-info">
-                <div class="school-name">Trường lái Đại Từ — Cơ sở Tam Hiệp (大慈駕訓班)</div>
-                <div class="school-line">Địa chỉ: <span>新北市三峽區鳶山里大智路2號</span> (cạnh BV Ân Chủ Công)</div>
-                <div class="school-line">Hạng thi: <strong>Ô tô số sàn (普通小型車手排)</strong> • Đậu lý thuyết: <strong>85/100</strong></div>
-                <div class="school-actions">
-                  <a class="pill-link" href="tel:0226728100">Gọi 02-2672-8100</a>
-                  <a class="pill-link primary" href="https://maps.app.goo.gl/shM65tz6E77JpS2w9?g_st=il" target="_blank" rel="noopener">Mở bản đồ Google Maps</a>
-                </div>
-              </div>
+            <div class="stat-foot">
+              <span id="statSeenSummary">Đã học qua: 0 / 1100 câu (0%)</span>
+              <button class="text-danger-btn" id="btnClearWrong" type="button">Xóa DS sai</button>
             </div>
           </div>
 
-          <!-- Sub-panel 2: Bảng mẹo nhớ con số hay ra thi -->
-          <div id="sub-tips" class="docs-subpanel">
-            <div class="magic-card tips-scroll-card">
-              <div class="tips-list">
-                <div class="tip-item"><strong>Nồng độ cồn</strong><span>Hơi thở <b>≥ 0,15 mg/L</b> (máu ≥ 0,05%) phạt ô tô <b>36.000–150.000 NT$</b>, treo bằng 1–2 năm, giữ biển 2 năm; từ <b>0,25 mg/L</b> xử hình sự.</span></div>
-                <div class="tip-item"><strong>Từ chối đo / Tái phạm</strong><span>Từ chối thổi phạt <b>180.000 NT$</b> + thu bằng + giữ xe. Tái phạm lần 2: <b>150.000</b>; lần 3+ cộng <b>90.000</b>/lần. Khóa cồn <b>1 năm</b>.</span></div>
-                <div class="tip-item"><strong>Nhường người đi bộ</strong><span>Dừng cách <b>≥ 3 mét</b> (~4 vạch vằn). Phạt <b>1.200–6.000</b> (khiếm thị: <b>2.400–7.200</b>); gây thương tích <b>18.000–36.000</b>.</span></div>
-                <div class="tip-item"><strong>Tốc độ mặc định</strong><span>Không biển: <b>50 km/h</b>; không vạch chia làn: <b>30 km/h</b>; làn xe chậm: <b>40 km/h</b>. Quá tốc <b>≥ 40 km/h</b>: phạt 6.000–36.000 + giữ biển 6 tháng.</span></div>
-                <div class="tip-item"><strong>Khoảng cách cao tốc</strong><span>Xe con = <b>Tốc độ ÷ 2</b> (100km/h → 50m; 90 → 45m). Xe lớn = <b>Tốc độ − 20</b>. Trong hầm dài ≥ 4km giữ <b>50m</b> (kẹt xe giữ 20m).</span></div>
-                <div class="tip-item"><strong>Biển tam giác &amp; Vạch kẻ</strong><span>Cao tốc/hầm đặt sau xe <b>≥ 100m</b>. Bật xi-nhan rẽ trước <b>30m</b>. Vạch đỏ cấm dừng 24h; vạch vàng cấm đỗ 7h–20h (dừng tạm &lt; 3 phút).</span></div>
-                <div class="tip-item"><strong>Xe số sàn &amp; Kiểm định</strong><span>Đạp côn: <b>Đạp nhanh, nhả chậm</b>; xuống dốc về số thấp, cấm về N; hết bình chỉ số sàn đẩy nổ được. Kiểm định: &lt;5 năm miễn; 5–10 năm 1 lần/năm; ≥10 năm 2 lần/năm.</span></div>
-                <div class="tip-item"><strong>10 Câu Video nguy hiểm</strong><span>Luôn chọn <b>Giảm tốc độ trước / Hoãn khởi hành / Nhường người đi bộ / Nhìn gương + bật xi-nhan</b> (cấm bấm còi ép hay vọt nhanh).</span></div>
+          <div class="section-card">
+            <h3>Cài App Android (.APK) & iPhone</h3>
+            <a class="doc-item" id="apkDownloadLink" href="https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_ROC115.apk" download>
+              <div class="doc-text">
+                <strong>Tải File Android (.APK Offline)</strong>
+                <small>Đóng gói đủ 1.100 câu + Hình + 10 Video + MP3</small>
               </div>
+              <span class="btn-xs primary">Tải APK</span>
+            </a>
+            <div class="doc-item" id="iosGuideBox" style="cursor:pointer;">
+              <div class="doc-text">
+                <strong>Xuất Ra Màn Hình Chính iPhone (iOS)</strong>
+                <small>Safari → Chia sẻ (⬆) → Thêm vào MH chính</small>
+              </div>
+              <span class="btn-xs ghost">Hướng dẫn</span>
             </div>
           </div>
 
-          <!-- Sub-panel 3: File PDF gốc & Cài đặt Android/iOS -->
-          <div id="sub-files" class="docs-subpanel">
-            <div class="magic-card files-scroll-card">
-              <div class="subcard-title">Cài đặt App Offline &amp; iPhone</div>
-              <a class="doc-row" id="apkDownloadLink" href="https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_ROC115.apk" download>
-                <div class="doc-row-text">
-                  <strong>Android (.APK) — MagicOS 11 Offline</strong>
-                  <small>Trọn bộ 1.100 câu + 210 hình + 10 Video + 1.100 MP3</small>
-                </div>
-                <span class="btn-xs primary">Tải APK</span>
-              </a>
-              <div class="doc-row" id="iosGuideBox" style="cursor:pointer;">
-                <div class="doc-row-text">
-                  <strong>iPhone / iPad (iOS) — Xuất ra MH chính</strong>
-                  <small>Mở bằng Safari → Chia sẻ (⬆) → Thêm vào MH chính</small>
-                </div>
-                <span class="btn-xs ghost">Cách cài</span>
-              </div>
+          <div class="section-card">
+            <h3>Mẹo Nhớ Nhanh Con Số Hay Thi</h3>
+            <table class="cheat-table">
+              <tr><td>Nồng độ cồn</td><td>Hơi thở <b>≥ 0,15 mg/L</b> (máu ≥ 0,05%) phạt <b>36.000–150.000 NT$</b>, treo bằng 1–2 năm, giữ biển 2 năm; <b>≥ 0,25 mg/L</b> xử hình sự.</td></tr>
+              <tr><td>Từ chối đo / Tái phạm</td><td>Từ chối thổi: phạt <b>180.000 NT$</b> + thu bằng. Tái phạm lần 2: <b>150.000</b>; lần 3+: cộng <b>+90.000</b>. Khóa cồn bắt buộc <b>1 năm</b>.</td></tr>
+              <tr><td>Nhường người đi bộ</td><td>Dừng cách <b>≥ 3 mét</b>. Không nhường: phạt <b>1.200–6.000</b> (khiếm thị: <b>2.400–7.200</b>); gây thương tích: <b>18.000–36.000</b>.</td></tr>
+              <tr><td>Tốc độ mặc định</td><td>Không biển: <b>50 km/h</b>. Không vạch phân làn: <b>30 km/h</b>. Làn xe chậm: <b>40 km/h</b>. Quá tốc <b>≥ 40 km/h</b>: phạt tới 36.000 + giữ biển 6 tháng.</td></tr>
+              <tr><td>Khoảng cách cao tốc</td><td>Xe con = <b>Tốc độ ÷ 2</b> (100km/h → 50m); Xe lớn = <b>Tốc độ − 20</b>. Hầm dài ≥ 4km: giữ <b>50m</b> (kẹt xe &lt;20km/h giữ <b>20m</b>).</td></tr>
+              <tr><td>Biển tam giác & Đỗ</td><td>Cao tốc/hầm hỏng xe: đặt sau <b>≥ 100m</b>. Đường &gt;40km/h: <b>30–100m</b>. Xi-nhan trước <b>30m</b>. Vạch đỏ cấm dừng 24h; vạch vàng dừng tạm &lt;3 phút.</td></tr>
+              <tr><td>Xe số sàn & Kiểm định</td><td>Đạp côn: <b>Đạp nhanh, nhả chậm</b>. Xuống dốc về số thấp, cấm số N. Hết bình chỉ xe số sàn đẩy nổ được. Kiểm định: <b>&lt;5 năm miễn</b>; 5–10 năm 1 lần/năm; ≥10 năm 2 lần/năm.</td></tr>
+              <tr><td>10 Câu Video</td><td>Luôn chọn <b>Giảm tốc trước / Hoãn khởi hành / Nhường người đi bộ / Nhìn gương + xi-nhan</b> (tuyệt đối không bấm còi ép hay vọt nhanh).</td></tr>
+            </table>
+          </div>
 
-              <div class="subcard-title" style="margin-top:10px;">Trọn bộ PDF gốc Cục Đường Bộ Đài Loan</div>
-              <a class="doc-row" href="./assets/docs/TC-00576_1090_cau_Tieng_Viet.pdf" target="_blank" rel="noopener">
-                <div class="doc-row-text">
-                  <strong>TC-00576: 1.090 câu Thi viết Ô tô (Tiếng Việt)</strong>
-                  <small>Bản chính thức ROC 115 (78 trang, đủ biển báo &amp; đáp án)</small>
-                </div>
-                <span class="btn-xs ghost">PDF</span>
-              </a>
-              <a class="doc-row" href="./assets/docs/TC-00562_10_cau_Video_Tieng_Viet.pdf" target="_blank" rel="noopener">
-                <div class="doc-row-text">
-                  <strong>TC-00562: 10 câu Video Nguy hiểm (Tiếng Việt)</strong>
-                  <small>Mã video 202601 – 202610 kèm đáp án chuẩn</small>
-                </div>
-                <span class="btn-xs ghost">PDF</span>
-              </a>
-              <a class="doc-row" href="./assets/docs/10_cau_Video_Tieng_Trung.pdf" target="_blank" rel="noopener">
-                <div class="doc-row-text">
-                  <strong>Bản đối chiếu Tiếng Trung 10 câu Video (中文)</strong>
-                  <small>Tài liệu gốc đối chiếu song ngữ</small>
-                </div>
-                <span class="btn-xs ghost">PDF</span>
-              </a>
+          <div class="section-card">
+            <h3>File PDF Gốc Cục Đường Bộ Đài Loan</h3>
+            <a class="doc-item" href="./assets/docs/TC-00576_1090_cau_Tieng_Viet.pdf" target="_blank" rel="noopener">
+              <div class="doc-text">
+                <strong>TC-00576: 1.090 câu Thi viết Ô tô (Tiếng Việt)</strong>
+                <small>Bản chính thức ROC 115 (78 trang)</small>
+              </div>
+              <span class="btn-xs ghost">PDF</span>
+            </a>
+            <a class="doc-item" href="./assets/docs/TC-00562_10_cau_Video_Tieng_Viet.pdf" target="_blank" rel="noopener">
+              <div class="doc-text">
+                <strong>TC-00562: 10 câu Video Nguy hiểm (Tiếng Việt)</strong>
+                <small>Mã video 202601 – 202610 kèm đáp án</small>
+              </div>
+              <span class="btn-xs ghost">PDF</span>
+            </a>
+            <a class="doc-item" href="./assets/docs/10_cau_Video_Tieng_Trung.pdf" target="_blank" rel="noopener">
+              <div class="doc-text">
+                <strong>Bản gốc Tiếng Trung 10 câu Video (中文版)</strong>
+                <small>Tài liệu đối chiếu Cục Đường bộ</small>
+              </div>
+              <span class="btn-xs ghost">PDF</span>
+            </a>
+          </div>
+
+          <div class="section-card">
+            <h3>Điểm Học & Thi Ngày 26/01</h3>
+            <div class="venue-box">
+              <strong>Trường dạy lái xe Đại Từ — Cơ sở Tam Hiệp (大慈駕訓班)</strong>
+              <div>Địa chỉ: <code>新北市三峽區鳶山里大智路2號</code></div>
+              <div>Điện thoại: <a href="tel:0226728100">02-2672-8100</a> • Hạng: <b>Ô tô số sàn (普通小型車手排)</b></div>
+              <div>Điểm đậu: <b>Lý thuyết 85/100</b> (sai tối đa 7/50) • Thực hành 70/100</div>
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- MagicOS 11 Frosted Bottom Dock -->
+    <!-- MagicOS 11 Frosted Glass Bottom Dock -->
     <nav class="bottom-nav" aria-label="Điều hướng chính">
       <div class="bottom-nav-inner">
         <button class="bnav-btn active" data-tab="tab-study" type="button">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          <span class="bnav-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+          </span>
           <span>Học đề</span>
         </button>
+
         <button class="bnav-btn" data-tab="tab-audio" type="button">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
+          <span class="bnav-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+            </svg>
+          </span>
           <span>Đài MP3</span>
         </button>
+
         <button class="bnav-btn" data-tab="tab-exam" type="button">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 12l2 2 4-4"></path></svg>
+          <span class="bnav-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="3" width="16" height="18" rx="2.5"></rect>
+              <path d="M9 12l2 2 4-4"></path>
+            </svg>
+          </span>
           <span>Thi thử</span>
         </button>
+
         <button class="bnav-btn" data-tab="tab-docs" type="button">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8"></rect><rect x="14" y="3" width="7" height="7" rx="1.8"></rect><rect x="14" y="14" width="7" height="7" rx="1.8"></rect><rect x="3" y="14" width="7" height="7" rx="1.8"></rect></svg>
+          <span class="bnav-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+              <line x1="8" y1="9" x2="16" y2="9"></line>
+              <line x1="8" y1="13" x2="13" y2="13"></line>
+            </svg>
+          </span>
           <span>Sổ tay</span>
         </button>
       </div>
     </nav>
   </div>
 
-  <!-- Question Navigator Sheet -->
+  <!-- Question Navigator Modal Sheet -->
   <div class="modal-backdrop" id="gridModal">
     <div class="modal-sheet">
       <div class="sheet-handle"></div>
       <div class="modal-head">
         <strong id="gridModalTitle">Chọn nhanh câu hỏi</strong>
-        <div class="modal-head-right">
-          <input type="number" id="gridJumpInput" class="grid-jump-input" min="1" max="1100" placeholder="Số câu..." />
-          <button class="btn-xs ghost" id="btnCloseGrid" type="button">Đóng</button>
-        </div>
+        <button class="btn-xs ghost" id="btnCloseGrid" type="button">Đóng ✕</button>
       </div>
       <div class="grid-legend">
-        <span><i class="lg-dot seen"></i>Đã xem</span>
-        <span><i class="lg-dot wrong"></i>Từng sai</span>
-        <span><i class="lg-dot cur"></i>Đang mở</span>
+        <span><i class="lg-dot seen"></i> Đã xem</span>
+        <span><i class="lg-dot wrong"></i> Từng sai</span>
+        <span><i class="lg-dot current"></i> Đang mở</span>
       </div>
       <div class="q-grid" id="gridContainer"></div>
     </div>
@@ -446,24 +489,26 @@
     <img id="lightboxImg" src="" alt="Phóng to biển báo" />
   </div>
 
-  <!-- iOS Add-to-Home-Screen Sheet -->
+  <!-- iOS Add-to-Home-Screen Modal -->
   <div class="modal-backdrop" id="iosModal">
     <div class="modal-sheet">
       <div class="sheet-handle"></div>
       <div class="modal-head">
         <strong>Xuất Ra Màn Hình Chính iPhone (iOS)</strong>
-        <button class="btn-xs ghost" id="btnCloseIosModal" type="button">Đóng</button>
+        <button class="btn-xs ghost" id="btnCloseIosModal" type="button">Đóng ✕</button>
       </div>
       <div class="ios-steps">
-        <p><b>1.</b> Mở đường link này bằng trình duyệt <b>Safari</b> trên iPhone.</p>
-        <p><b>2.</b> Chạm biểu tượng <b>Chia sẻ (ô vuông mũi tên lên ⬆)</b> ở thanh dưới Safari.</p>
-        <p><b>3.</b> Chọn <b>"Thêm vào MH chính" (Add to Home Screen)</b> → bấm <b>Thêm</b>.</p>
-        <div class="ios-tip">Biểu tượng <b>Ôn Thi Ô Tô TW</b> sẽ nằm ngay ngoài màn hình chính, mở toàn màn hình chuẩn MagicOS, không mất thời gian cuộn trang.</div>
+        <p>1. Mở link này bằng trình duyệt <b>Safari</b> trên iPhone.</p>
+        <p>2. Chạm nút <b>Chia sẻ (ô vuông mũi tên lên ⬆)</b> ở thanh dưới Safari.</p>
+        <p>3. Chọn <b>"Thêm vào MH chính" (Add to Home Screen)</b> → bấm <b>Thêm</b>.</p>
+        <div class="ios-tip">
+          Biểu tượng <b>Ôn Thi Ô Tô TW</b> sẽ nằm ngay trên màn hình chính iPhone như App gốc, mở toàn màn hình, nghe MP3 & xem 10 Video cực mượt.
+        </div>
       </div>
     </div>
   </div>
 
   <script src="./data/questions_1100.js"></script>
-  <script src="./app.js?v=2.0.0"></script>
+  <script src="./app.js?v=2.0"></script>
 </body>
 </html>

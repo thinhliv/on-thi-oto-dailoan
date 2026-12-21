@@ -3,9 +3,8 @@
 
   const BANK = window.QUESTIONS_BANK || [];
   const STORAGE_KEY = 'tw_car_vn_roc115_state_v1';
-  const APK_RELEASE_URL =
-    'https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_ROC115.apk';
 
+  // Load persisted study progress (compatible with v1 so 57/1100 progress is preserved)
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -63,10 +62,9 @@
     q._search = foldVi(
       `${q.num} ${q.id} ${q.video_code || ''} ${q.question} ${q.options.join(' ')} ${q.topic || ''}`
     );
-    q._charLen = (q.question ? q.question.length : 0) + q.options.reduce((acc, o) => acc + (o ? o.length : 0), 0);
   });
 
-  // Compact countdown to Jan 26 exam (never overflows Magic Capsule!)
+  // Compact countdown to Jan 26 exam
   (function updateCountdown() {
     const now = new Date();
     const examYear =
@@ -77,11 +75,11 @@
     const diffDays = Math.ceil((examDate - now) / (1000 * 60 * 60 * 24));
     const el = document.getElementById('countdownSub');
     if (el && diffDays >= 0 && diffDays <= 120) {
-      el.textContent = `Thi 26/01 • Còn ${diffDays} ngày • Đại Từ`;
+      el.textContent = `Còn ${diffDays} ngày • Thi 26/01 • Đại Từ`;
     }
   })();
 
-  // Install Banner (PWA / iOS / Android Web)
+  // Install Strip (PWA / iOS / Android Web)
   let deferredPrompt = null;
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -98,15 +96,16 @@
   if (!isStandalone && !state.hideInstall) {
     if (isIOS) {
       installBar.style.display = 'block';
-      document.getElementById('installText').textContent = 'iPhone: Xuất ra màn hình chính như App thật';
+      document.getElementById('installText').innerHTML = '<b>iPhone:</b> Xuất ra màn hình chính như App gốc';
       btnInstallAction.textContent = 'Cách cài';
       btnInstallAction.onclick = () => document.getElementById('iosModal').classList.add('open');
     } else if (/Android/i.test(navigator.userAgent)) {
       installBar.style.display = 'block';
-      document.getElementById('installText').textContent = 'Android: Cài file .APK MagicOS 11 chạy Offline';
+      document.getElementById('installText').innerHTML = '<b>Android:</b> Tải bản <b>.APK</b> chạy Offline trọn bộ';
       btnInstallAction.textContent = 'Tải APK';
       btnInstallAction.onclick = () => {
-        window.location.href = APK_RELEASE_URL;
+        window.location.href =
+          'https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_ROC115.apk';
       };
     }
   }
@@ -145,7 +144,7 @@
     if (apkLink) apkLink.style.display = 'none';
   }
 
-  // Filter helper
+  // Filter & Search
   let searchQuery = '';
   function getListByFilter(filterName, queryStr) {
     let list = BANK;
@@ -169,6 +168,55 @@
     }
     return list;
   }
+
+  // Collapsible Search Drawer controls
+  const searchDrawer = document.getElementById('searchDrawer');
+  const btnToggleSearch = document.getElementById('btnToggleSearch');
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  const searchActiveDot = document.getElementById('searchActiveDot');
+
+  function updateSearchBadge() {
+    const hasQ = !!searchQuery.trim();
+    searchActiveDot.style.display = hasQ ? 'block' : 'none';
+    btnToggleSearch.classList.toggle('active', searchDrawer.classList.contains('open') || hasQ);
+  }
+
+  btnToggleSearch.onclick = () => {
+    const willOpen = !searchDrawer.classList.contains('open');
+    searchDrawer.classList.toggle('open', willOpen);
+    updateSearchBadge();
+    if (willOpen) {
+      switchTab('tab-study');
+      setTimeout(() => searchInput.focus(), 40);
+    }
+  };
+
+  searchInput.oninput = () => {
+    searchQuery = searchInput.value;
+    updateSearchBadge();
+    syncStudyList(true);
+  };
+
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      searchInput.blur();
+      if (!searchQuery.trim()) {
+        searchDrawer.classList.remove('open');
+        updateSearchBadge();
+      }
+    }
+  });
+
+  searchClear.onclick = () => {
+    if (searchQuery) {
+      searchInput.value = '';
+      searchQuery = '';
+      syncStudyList(false);
+    }
+    searchDrawer.classList.remove('open');
+    updateSearchBadge();
+  };
 
   // Global Audio Engine
   const singleAudio = new Audio();
@@ -236,11 +284,11 @@
 
   function updateSingleAudioBtn() {
     const btn = document.getElementById('btnPlaySingleMp3');
-    const lbl = document.getElementById('lblSingleMp3');
+    const lbl = document.getElementById('singleMp3Label');
     const curQ = currentStudyQuestion();
-    if (!btn || !curQ) return;
+    if (!btn || !lbl || !curQ) return;
     const active = singlePlayingId === curQ.id && !singleAudio.paused;
-    if (lbl) lbl.textContent = active ? 'Dừng' : 'Nghe';
+    lbl.textContent = active ? 'Dừng' : 'Nghe';
     btn.classList.toggle('playing', active);
   }
 
@@ -250,24 +298,17 @@
     const starCount = Object.keys(state.star).length;
     const testedCount = Object.keys(state.tested).length;
 
-    const topTxt = document.getElementById('topProgressText');
-    if (topTxt) topTxt.textContent = `${seenCount} / ${BANK.length}`;
-
-    document.getElementById('chipWrong').textContent = `Sai (${wrongCount})`;
-    document.getElementById('chipStar').textContent = `Lưu (${starCount})`;
+    document.getElementById('topProgressText').textContent = `${seenCount} / ${BANK.length}`;
+    document.getElementById('chipWrong').textContent = `Sai ${wrongCount}`;
+    document.getElementById('chipStar').textContent = `Lưu ${starCount}`;
     document.getElementById('statWrongCount').textContent = wrongCount;
     document.getElementById('statStarCount').textContent = starCount;
-
     const pct = BANK.length ? Math.round((seenCount / BANK.length) * 100) : 0;
-    document.getElementById('statSeenSummary').textContent =
-      `Đã học qua: ${seenCount} / ${BANK.length} câu (${pct}%)`;
-    const bar = document.getElementById('statProgressBar');
-    if (bar) bar.style.width = `${pct}%`;
-
+    document.getElementById('statSeenSummary').textContent = `Đã học qua: ${seenCount} / ${BANK.length} câu (${pct}%)`;
     document.getElementById('examCoverageStat').textContent = `${testedCount} / ${BANK.length}`;
   }
 
-  // ================= TAB 1: STUDY =================
+  // ================= TAB 1: STUDY (1-SCREEN) =================
   let studyList = [];
   let studyIdx = 0;
   let tempQuizAnswer = null;
@@ -301,9 +342,7 @@
       vid.playsInline = true;
       vid.muted = true;
       vid.preload = 'metadata';
-      if (autoPlayVideo) {
-        vid.autoplay = true;
-      }
+      if (autoPlayVideo) vid.autoplay = true;
       wrap.appendChild(vid);
       container.appendChild(wrap);
     } else if (q.image) {
@@ -319,10 +358,14 @@
     }
   }
 
+  const CHECK_SVG =
+    '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
   function renderStudyCard() {
-    const card = document.getElementById('studyCard');
-    const bodyEl = document.getElementById('studyBody');
     const q = currentStudyQuestion();
+    const cardBody = document.getElementById('studyCardBody');
+    if (cardBody) cardBody.scrollTop = 0;
+
     refreshCounters();
 
     document.querySelectorAll('#filterChips .chip').forEach((c) => {
@@ -331,18 +374,15 @@
     document.getElementById('modeReveal').classList.toggle('active', state.studyMode === 'reveal');
     document.getElementById('modeQuiz').classList.toggle('active', state.studyMode === 'quiz');
 
-    if (bodyEl) bodyEl.scrollTop = 0;
-
     if (!q) {
-      card.classList.remove('is-dense');
       document.getElementById('studyBadgeNum').textContent = '0 / 0';
       document.getElementById('studyBadgeTopic').textContent = '';
       document.getElementById('studyMedia').style.display = 'none';
       document.getElementById('studyStem').textContent =
         state.filter === 'wrong'
-          ? 'Anh chưa có câu nào làm sai. Hãy chuyển sang Tự chọn hoặc Thi thử 50 câu để kiểm tra.'
+          ? 'Chưa có câu làm sai nào. Hãy thử chế độ Tự chọn hoặc Thi thử 50 câu.'
           : state.filter === 'star'
-          ? 'Chưa có câu lưu dấu. Chạm nút "Lưu" ở câu bất kỳ để gom vào đây.'
+          ? 'Chưa có câu đánh dấu nào. Chạm biểu tượng ngôi sao ở góc phải câu hỏi để lưu.'
           : 'Không tìm thấy câu hỏi khớp từ khóa.';
       document.getElementById('studyOptions').innerHTML = '';
       document.getElementById('studyNote').style.display = 'none';
@@ -351,13 +391,6 @@
       document.getElementById('btnNextQ').disabled = true;
       return;
     }
-
-    // Adaptive dense typography for top 5% longest questions so everything fits in 1 screen
-    const shouldDense =
-      q._charLen > 450 ||
-      (q.type === 'video' && q._charLen > 300) ||
-      (!!q.image && q._charLen > 300);
-    card.classList.toggle('is-dense', shouldDense);
 
     state.seen[q.id] = 1;
     if (!searchQuery) {
@@ -369,17 +402,15 @@
     const numBadge = document.getElementById('studyBadgeNum');
     if (q.type === 'video') {
       numBadge.className = 'badge badge-video';
-      numBadge.textContent = `Video ${q.video_num}/10 • ${q.video_code}`;
+      numBadge.textContent = `Video ${q.video_num} • ${q.video_code}`;
     } else {
       numBadge.className = 'badge badge-num';
-      numBadge.textContent = `Câu ${q.num} / 1090`;
+      numBadge.textContent = `Câu ${q.num}/1090`;
     }
     document.getElementById('studyBadgeTopic').textContent = q.topic || q.part;
 
     const starBtn = document.getElementById('btnToggleStar');
-    const lblStar = document.getElementById('lblStar');
     const isStar = !!state.star[q.id];
-    if (lblStar) lblStar.textContent = isStar ? 'Đã lưu' : 'Lưu';
     starBtn.classList.toggle('starred', isStar);
     updateSingleAudioBtn();
 
@@ -394,6 +425,10 @@
       btn.type = 'button';
       btn.className = 'opt-btn';
 
+      const showCorrect =
+        (state.studyMode === 'reveal' && optNum === q.answer) ||
+        (tempQuizAnswer !== null && optNum === q.answer);
+
       if (state.studyMode === 'reveal') {
         if (optNum === q.answer) btn.classList.add('correct');
         else btn.classList.add('muted');
@@ -405,16 +440,15 @@
 
       const numCircle = document.createElement('span');
       numCircle.className = 'opt-num';
-      numCircle.textContent =
-        (state.studyMode === 'reveal' && optNum === q.answer) ||
-        (tempQuizAnswer !== null && optNum === q.answer)
-          ? '✓'
-          : optNum;
+      if (showCorrect) {
+        numCircle.innerHTML = CHECK_SVG;
+      } else {
+        numCircle.textContent = optNum;
+      }
 
       const contentDiv = document.createElement('div');
       contentDiv.className = 'opt-content';
       if (q.option_images && q.option_images[idx]) {
-        contentDiv.classList.add('has-choice-img');
         const oimg = document.createElement('img');
         oimg.className = 'opt-choice-img';
         oimg.src = `./assets/${q.option_images[idx]}`;
@@ -455,7 +489,7 @@
       noteEl.textContent = q.note;
     } else if (state.wrong[q.id]) {
       noteEl.style.display = 'block';
-      noteEl.innerHTML = `Từng làm sai ${state.wrong[q.id]} lần • Đáp án chuẩn: <b>(${q.answer})</b>`;
+      noteEl.innerHTML = `Từng chọn sai (${state.wrong[q.id]} lần) • Đáp án chuẩn: <b>(${q.answer})</b>`;
     } else {
       noteEl.style.display = 'none';
     }
@@ -484,47 +518,6 @@
     tempQuizAnswer = null;
     saveState();
     renderStudyCard();
-  };
-
-  // Expandable Full-Width Inline Search (Zero Clipped Placeholder)
-  const controlNormalRow = document.getElementById('controlNormalRow');
-  const controlSearchRow = document.getElementById('controlSearchRow');
-  const searchInput = document.getElementById('searchInput');
-  const searchClear = document.getElementById('searchClear');
-  const activeSearchBadge = document.getElementById('activeSearchBadge');
-
-  function updateSearchIndicator() {
-    if (activeSearchBadge) {
-      activeSearchBadge.style.display = searchQuery ? 'block' : 'none';
-    }
-  }
-
-  document.getElementById('btnToggleSearch').onclick = () => {
-    controlNormalRow.style.display = 'none';
-    controlSearchRow.style.display = 'flex';
-    setTimeout(() => searchInput.focus(), 20);
-  };
-
-  document.getElementById('btnCloseSearch').onclick = () => {
-    controlSearchRow.style.display = 'none';
-    controlNormalRow.style.display = 'flex';
-    updateSearchIndicator();
-  };
-
-  searchInput.oninput = () => {
-    searchQuery = searchInput.value;
-    searchClear.style.display = searchQuery ? 'flex' : 'none';
-    updateSearchIndicator();
-    syncStudyList(true);
-  };
-
-  searchClear.onclick = () => {
-    searchInput.value = '';
-    searchQuery = '';
-    searchClear.style.display = 'none';
-    updateSearchIndicator();
-    syncStudyList(false);
-    searchInput.focus();
   };
 
   document.getElementById('btnPrevQ').onclick = () => {
@@ -559,7 +552,7 @@
     (e) => {
       const dx = e.changedTouches[0].screenX - touchStartX;
       const dy = e.changedTouches[0].screenY - touchStartY;
-      if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         if (dx < 0 && studyIdx < studyList.length - 1) {
           studyIdx++;
           tempQuizAnswer = null;
@@ -588,18 +581,14 @@
     if (q) playSingleQuestionMp3(q);
   };
 
-  // Question Grid Modal (shared by Study & Exam)
-  let gridMode = 'study';
+  // Question Grid Modal
   function openQuestionGrid(mode) {
-    gridMode = mode;
     const modal = document.getElementById('gridModal');
     const container = document.getElementById('gridContainer');
-    const jumpInp = document.getElementById('gridJumpInput');
     container.innerHTML = '';
-    if (jumpInp) jumpInp.value = '';
 
     if (mode === 'study') {
-      document.getElementById('gridModalTitle').textContent = `Chọn nhanh (${studyList.length} câu)`;
+      document.getElementById('gridModalTitle').textContent = `Chọn nhanh câu hỏi (${studyList.length} câu)`;
       studyList.forEach((q, idx) => {
         const cell = document.createElement('button');
         cell.type = 'button';
@@ -617,7 +606,7 @@
         container.appendChild(cell);
       });
     } else if (mode === 'exam' && activeExam) {
-      document.getElementById('gridModalTitle').textContent = 'Bảng 50 câu đề thi';
+      document.getElementById('gridModalTitle').textContent = 'Bảng 50 câu trong đề thi';
       activeExam.items.forEach((q, idx) => {
         const cell = document.createElement('button');
         cell.type = 'button';
@@ -634,28 +623,7 @@
       });
     }
     modal.classList.add('open');
-    const curCell = container.querySelector('.grid-cell.current');
-    if (curCell) {
-      setTimeout(() => curCell.scrollIntoView({ block: 'center' }), 20);
-    }
   }
-
-  document.getElementById('gridJumpInput').onchange = (e) => {
-    const val = parseInt(e.target.value, 10);
-    if (!val) return;
-    const modal = document.getElementById('gridModal');
-    if (gridMode === 'study' && studyList.length) {
-      const found = studyList.findIndex((q) => q.num === val);
-      studyIdx = found >= 0 ? found : Math.min(Math.max(0, val - 1), studyList.length - 1);
-      tempQuizAnswer = null;
-      modal.classList.remove('open');
-      renderStudyCard();
-    } else if (gridMode === 'exam' && activeExam) {
-      activeExam.idx = Math.min(Math.max(0, val - 1), activeExam.items.length - 1);
-      modal.classList.remove('open');
-      renderExamQuestion();
-    }
-  };
 
   document.getElementById('btnOpenGrid').onclick = () => openQuestionGrid('study');
   document.getElementById('topProgressPill').onclick = () => {
@@ -669,7 +637,6 @@
     if (e.target.id === 'gridModal') e.currentTarget.classList.remove('open');
   };
 
-  // Lightbox
   function openLightbox(src) {
     const lb = document.getElementById('imgLightbox');
     document.getElementById('lightboxImg').src = src;
@@ -686,6 +653,9 @@
   let radioPlaying = false;
   let radioNextTimer = null;
 
+  const PLAY_SVG_PATH = '<path d="M8 5v14l11-7z"></path>';
+  const PAUSE_SVG_PATH = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>';
+
   const playlistSel = document.getElementById('audioPlaylistSelect');
   playlistSel.value = state.audioPlaylist || 'all';
 
@@ -699,8 +669,10 @@
 
   function renderRadioCard() {
     const q = radioList[state.audioIdx];
-    const playIcon = document.getElementById('audioPlayIconWrap');
-    if (playIcon) playIcon.textContent = radioPlaying ? '⏸' : '▶';
+    const playSvg = document.getElementById('audioPlaySvg');
+    const waveDot = document.getElementById('audioWaveDot');
+    if (playSvg) playSvg.innerHTML = radioPlaying ? PAUSE_SVG_PATH : PLAY_SVG_PATH;
+    if (waveDot) waveDot.classList.toggle('playing', radioPlaying);
 
     document.querySelectorAll('.speed-pill').forEach((b) => {
       b.classList.toggle('active', parseFloat(b.dataset.rate) === (state.audioRate || 1));
@@ -718,19 +690,20 @@
 
     document.getElementById('audioCounterLabel').textContent = `${state.audioIdx + 1} / ${radioList.length}`;
     document.getElementById('audioQBadge').textContent =
-      q.type === 'video' ? `Video ${q.video_num} (${q.video_code})` : `Câu ${q.num}`;
+      q.type === 'video' ? `Video ${q.video_num} • ${q.video_code}` : `Câu ${q.num}`;
     document.getElementById('audioTopicLabel').textContent = q.topic || q.part;
     document.getElementById('audioQStem').textContent = q.question;
-    document.getElementById('audioAnsBox').textContent = `✓ Đáp án (${q.answer}): ${q.options[q.answer - 1]}`;
+    document.getElementById('audioAnsBox').textContent = `Đáp án (${q.answer}): ${q.options[q.answer - 1]}`;
 
     const prevEl = document.getElementById('audioMediaPreview');
     prevEl.innerHTML = '';
     if (q.image) {
       prevEl.style.display = 'block';
       const im = document.createElement('img');
-      im.className = 'q-img';
       im.src = `./assets/${q.image}`;
-      im.onclick = () => openLightbox(im.src);
+      im.style.maxHeight = '84px';
+      im.style.maxWidth = '100%';
+      im.style.objectFit = 'contain';
       prevEl.appendChild(im);
     } else {
       prevEl.style.display = 'none';
@@ -837,7 +810,7 @@
     else renderRadioCard();
   };
 
-  // ================= TAB 3: MOCK EXAM (50 QUESTIONS, 30 MIN, 85 PASS) =================
+  // ================= TAB 3: MOCK EXAM (50 QUESTIONS) =================
   let activeExam = null;
   let examTimerInterval = null;
 
@@ -864,15 +837,15 @@
       box.style.display = 'none';
       return;
     }
-    box.style.display = 'flex';
+    box.style.display = 'block';
     list.innerHTML = '';
-    state.examHistory.slice(0, 10).forEach((h) => {
+    state.examHistory.slice(0, 5).forEach((h) => {
       const row = document.createElement('div');
       row.style.cssText =
-        'display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--surface-subtle);border-radius:10px;border:1px solid var(--hairline);font-size:12px;';
-      row.innerHTML = `<span style="color:var(--muted)">${h.time}</span><strong style="color:${
-        h.score >= 85 ? 'var(--jade)' : 'var(--coral)'
-      }">${h.score}/100đ (${h.score >= 85 ? 'ĐẬU' : 'CHƯA ĐẠT'})</strong>`;
+        'display:flex;justify-content:space-between;padding:6px 10px;background:rgba(241,245,251,0.9);border-radius:10px;border:1px solid rgba(15,23,42,0.06);font-size:12px;';
+      row.innerHTML = `<span style="color:#6B7280;">${h.time}</span><strong style="color:${
+        h.score >= 85 ? '#00A870' : '#E53935'
+      }">${h.score}/100 (${h.score >= 85 ? 'ĐẬU' : 'TRƯỢT'})</strong>`;
       list.appendChild(row);
     });
   }
@@ -916,30 +889,21 @@
     if (!activeExam) return;
     const m = Math.floor(Math.max(0, activeExam.remainingSec) / 60);
     const s = Math.max(0, activeExam.remainingSec) % 60;
-    document.getElementById('examTimerText').textContent = `${String(m).padStart(2, '0')}:${String(
-      s
-    ).padStart(2, '0')}`;
+    document.getElementById('examTimerText').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(
+      2,
+      '0'
+    )}`;
   }
 
   function renderExamQuestion() {
     if (!activeExam) return;
     const q = activeExam.items[activeExam.idx];
     const doneCount = activeExam.answers.filter((a) => a !== null).length;
-    const examBody = document.getElementById('examBody');
-    if (examBody) examBody.scrollTop = 0;
-
-    const examCard = examBody ? examBody.closest('.q-card') : null;
-    if (examCard) {
-      examCard.classList.toggle('is-dense', q._charLen > 450 || (q.type === 'video' && q._charLen > 300));
-    }
-
-    document.getElementById('examProgressText').textContent = `Câu ${
-      activeExam.idx + 1
-    }/50 • Đã chọn ${doneCount}/50`;
+    document.getElementById('examProgressText').textContent = `Câu ${activeExam.idx + 1}/50 • Đã chọn ${doneCount}/50`;
     document.getElementById('examQNumBadge').textContent =
-      q.type === 'video' ? `Video • Câu ${activeExam.idx + 1}/50` : `Câu ${activeExam.idx + 1} / 50`;
+      q.type === 'video' ? `Câu ${activeExam.idx + 1} • Video` : `Câu ${activeExam.idx + 1}/50`;
     document.getElementById('examBankIdBadge').textContent =
-      q.type === 'video' ? `Mã ${q.video_code}` : `Đề gốc #${q.num}`;
+      q.type === 'video' ? `Mã video ${q.video_code}` : `Đề gốc #${q.num}`;
 
     renderMediaInto(document.getElementById('examMedia'), q, q.type === 'video');
     document.getElementById('examStem').textContent = q.question;
@@ -961,7 +925,6 @@
       const contentDiv = document.createElement('div');
       contentDiv.className = 'opt-content';
       if (q.option_images && q.option_images[oi]) {
-        contentDiv.classList.add('has-choice-img');
         const oimg = document.createElement('img');
         oimg.className = 'opt-choice-img';
         oimg.src = `./assets/${q.option_images[oi]}`;
@@ -1030,15 +993,23 @@
     refreshCounters();
 
     document.getElementById('examActiveView').style.display = 'none';
-    document.getElementById('examResultView').style.display = 'flex';
+    const resView = document.getElementById('examResultView');
+    resView.style.display = 'flex';
+    resView.scrollTop = 0;
 
     const banner = document.getElementById('examResultBanner');
     banner.className = `result-banner ${passed ? 'pass' : 'fail'}`;
     banner.innerHTML = `
-      <div style="font-size:18px;font-weight:700;">${passed ? 'ĐẬU RỒI!' : 'CHƯA ĐẠT — CỐ THÊM CHÚT NỮA'} — ${score}/100 điểm</div>
-      <div style="font-size:12px;margin-top:2px;">Đúng <b>${correctCount}/50</b> câu • Sai <b>${
+      <div style="font-size:15px;font-weight:700;">${passed ? 'ĐẠT CHUẨN ĐẬU KỲ THI' : 'CHƯA ĐẠT 85 ĐIỂM'}</div>
+      <div style="font-size:26px;font-weight:750;margin:2px 0;">${score} / 100 điểm</div>
+      <div style="font-size:12.5px;">Đúng <b>${correctCount}/50</b> • Sai <b>${
       50 - correctCount
-    }</b> câu (Chuẩn đậu: ≥ 85đ / sai ≤ 7 câu)</div>
+    }</b> (Chuẩn đậu: ≥ 85 điểm / sai tối đa 7 câu)</div>
+      ${
+        wrongItems.length
+          ? `<div style="font-size:11.5px;margin-top:4px;opacity:0.85;">Đã gom ${wrongItems.length} câu chưa đúng vào bộ lọc <b>Sai</b> để ôn lại.</div>`
+          : ''
+      }
     `;
 
     const revEl = document.getElementById('examReviewList');
@@ -1049,27 +1020,29 @@
 
     toShow.forEach(({ q, picked, examNo }) => {
       const box = document.createElement('div');
-      box.className = 'review-item';
+      box.className = 'review-card';
       let mediaHtml = '';
       if (q.image) {
-        mediaHtml = `<div style="text-align:center;margin:4px 0;"><img src="./assets/${q.image}" style="max-height:84px;max-width:100%;object-fit:contain;" /></div>`;
+        mediaHtml = `<div style="text-align:center;margin:5px 0;"><img src="./assets/${q.image}" style="max-height:88px;max-width:100%;object-fit:contain;" /></div>`;
       } else if (q.type === 'video') {
-        mediaHtml = `<div style="margin:4px 0;"><video src="./assets/${q.video}" controls playsinline muted style="width:100%;max-height:130px;border-radius:10px;background:#000;"></video></div>`;
+        mediaHtml = `<div style="margin:5px 0;"><video src="./assets/${q.video}" controls playsinline muted style="width:100%;max-height:150px;border-radius:10px;background:#000;"></video></div>`;
       }
       box.innerHTML = `
-        <div style="margin-bottom:4px;"><span class="badge badge-num">Câu ${examNo} (${
-        q.type === 'video' ? 'Video ' + q.video_code : '#' + q.num
-      })</span></div>
+        <div style="margin-bottom:5px;">
+          <span class="badge badge-num">Câu ${examNo} (${
+        q.type === 'video' ? 'Video ' + q.video_code : 'Đề #' + q.num
+      })</span>
+        </div>
         ${mediaHtml}
-        <div style="font-weight:500;margin-bottom:6px;line-height:1.36;">${q.question}</div>
+        <div style="font-size:13.5px;font-weight:600;margin-bottom:6px;line-height:1.38;">${q.question}</div>
         ${
           picked
-            ? `<div style="padding:5px 8px;border-radius:8px;background:var(--coral-bg);color:#8E1B18;margin-bottom:4px;font-size:12px;">✗ Đã chọn (${picked}): ${
+            ? `<div style="padding:6px 9px;border-radius:9px;background:rgba(229,57,53,0.08);color:#991B1B;margin-bottom:5px;font-size:12.5px;">Đã chọn (${picked}): ${
                 q.options[picked - 1]
               }</div>`
-            : `<div style="padding:5px 8px;border-radius:8px;background:var(--coral-bg);color:#8E1B18;margin-bottom:4px;font-size:12px;">✗ Bỏ trống chưa chọn</div>`
+            : `<div style="padding:6px 9px;border-radius:9px;background:rgba(229,57,53,0.08);color:#991B1B;margin-bottom:5px;font-size:12.5px;">Chưa chọn đáp án</div>`
         }
-        <div style="padding:5px 8px;border-radius:8px;background:var(--jade-bg);border:1px solid var(--jade-border);color:var(--Jade-text);font-weight:500;font-size:12px;">✓ Đáp án (${
+        <div style="padding:6px 9px;border-radius:9px;background:rgba(0,181,120,0.1);border:1px solid rgba(0,168,112,0.3);color:#064E3B;font-weight:560;font-size:12.5px;">Đáp án đúng (${
           q.answer
         }): ${q.options[q.answer - 1]}</div>
       `;
@@ -1101,17 +1074,7 @@
   document.getElementById('btnExamGrid').onclick = () => openQuestionGrid('exam');
   document.getElementById('btnExamSubmit').onclick = () => finishExam(false);
 
-  // ================= TAB 4: SỔ TAY SEGMENTED SUB-TABS =================
-  document.querySelectorAll('.docs-seg-btn').forEach((btn) => {
-    btn.onclick = () => {
-      const target = btn.dataset.subtab;
-      document.querySelectorAll('.docs-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      document.querySelectorAll('.docs-subpanel').forEach((p) =>
-        p.classList.toggle('active', p.id === target)
-      );
-    };
-  });
-
+  // ================= TAB 4: DOCS & SHORTCUTS =================
   document.getElementById('btnJumpWrong').onclick = () => {
     state.filter = 'wrong';
     saveState();
@@ -1133,7 +1096,7 @@
     }
   };
 
-  // ================= BOTTOM TAB NAVIGATION =================
+  // ================= BOTTOM DOCK NAVIGATION =================
   function switchTab(tabId) {
     document.querySelectorAll('.tab-panel').forEach((p) => {
       p.classList.toggle('active', p.id === tabId);
@@ -1141,6 +1104,10 @@
     document.querySelectorAll('.bnav-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === tabId);
     });
+    if (tabId !== 'tab-study' && searchDrawer.classList.contains('open') && !searchQuery.trim()) {
+      searchDrawer.classList.remove('open');
+      updateSearchBadge();
+    }
     if (tabId !== 'tab-audio' && singlePlayingId) {
       singleAudio.pause();
       singlePlayingId = null;
@@ -1170,11 +1137,9 @@
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker
-        .register('./sw.js?v=2.0.0')
+        .register('./sw.js?v=2.0')
         .then((reg) => {
-          try {
-            reg.update();
-          } catch (e) {}
+          if (reg && reg.update) reg.update();
         })
         .catch(() => {});
     });

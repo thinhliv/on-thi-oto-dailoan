@@ -105,7 +105,7 @@
       btnInstallAction.textContent = 'Tải APK';
       btnInstallAction.onclick = () => {
         window.location.href =
-          'https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_ROC115.apk';
+          'https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_MagicOS11_v2.0.2.apk';
       };
     }
   }

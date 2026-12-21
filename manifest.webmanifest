@@ -1,13 +1,13 @@
 {
   "name": "Ôn Thi Bằng Lái Ô Tô Đài Loan (1100 Câu Tiếng Việt)",
   "short_name": "Ôn Thi Ô Tô TW",
-  "description": "Trọn bộ 1.100 câu hỏi thi viết & video nhận diện nguy hiểm lái xe ô tô Đài Loan (ROC 115) bản Tiếng Việt, kèm MP3 và thi thử 50 câu.",
+  "description": "Trọn bộ 1.100 câu hỏi thi viết & video nhận diện nguy hiểm lái xe ô tô Đài Loan (ROC 115) bản Tiếng Việt — Giao diện MagicOS 11 gọn trong 1 màn hình.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0F172A",
-  "theme_color": "#0F172A",
+  "background_color": "#F2F4F8",
+  "theme_color": "#F2F4F8",
   "lang": "vi",
   "icons": [
     {

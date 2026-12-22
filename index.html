@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./icons/favicon-96.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./styles.css?v=2.3" />
+  <link rel="stylesheet" href="./styles.css?v=2.4" />
 </head>
 <body>
   <div class="app-shell">
@@ -75,6 +75,7 @@
         <div class="control-strip">
           <div class="chips-scroll" id="filterChips">
             <button class="chip active" data-filter="all" type="button">Tất cả 1100</button>
+            <button class="chip" data-filter="visual" type="button">Nhìn hình 202</button>
             <button class="chip" data-filter="video" type="button">Video 10</button>
             <button class="chip" data-filter="image" type="button">Biển báo 192</button>
             <button class="chip" data-filter="p1" type="button">P1 Luật 424</button>
@@ -171,12 +172,10 @@
           </div>
 
           <select id="audioPlaylistSelect" class="player-select" aria-label="Chọn danh sách phát MP3">
-            <option value="all">Trọn bộ 1.100 câu (Câu 1 → Video 10 • Lặp vô tận)</option>
-            <option value="video">10 Câu Video nhận diện nguy hiểm</option>
-            <option value="image">192 Câu Biển báo & Vạch kẻ đường</option>
-            <option value="p1">Phần 1: Quan niệm, Cồn & Mức phạt (424)</option>
-            <option value="p2">Phần 2: Nhường người đi bộ & Rẽ (230)</option>
-            <option value="p3">Phần 3: Cao tốc, Đèn & Kiểm tra xe (436)</option>
+            <option value="all">898 câu nghe được (đã bỏ câu hình & video)</option>
+            <option value="p1">Phần 1: Quan niệm, Cồn & Mức phạt</option>
+            <option value="p2">Phần 2: Nhường người đi bộ & Rẽ</option>
+            <option value="p3">Phần 3: Cao tốc, Đèn & Kiểm tra xe</option>
             <option value="wrong">Nghe lại các câu từng làm sai</option>
             <option value="star">Nghe lại các câu đã đánh dấu</option>
           </select>
@@ -339,6 +338,37 @@
       <!-- TAB 4: SỔ TAY (CÂU SAI, MẸO NHỚ & TÀI LIỆU GỐC) -->
       <section id="tab-docs" class="tab-panel">
         <div class="scroll-pane">
+          <div class="section-card" id="visualOutsideCard">
+            <h3>Widget &amp; Màn Hình Chờ Biển Báo (192 Câu Hình)</h3>
+            <div class="doc-item" id="btnOpenStandby" style="cursor:pointer;">
+              <div class="doc-text">
+                <strong>Màn hình chờ tự lật (StandBy Đồng hồ + Biển báo)</strong>
+                <small>Dựng máy trên bàn/sạc: tự lật 192 biển báo + hiện đáp án rảnh tay</small>
+              </div>
+              <span class="btn-xs primary">Mở ngay</span>
+            </div>
+            <div class="doc-item apk-only-row" id="btnPinWidget" style="cursor:pointer;display:none;">
+              <div class="doc-text">
+                <strong>Widget màn hình chính (Home Screen)</strong>
+                <small>Ghim thẻ 192 biển báo + đáp án ra màn hình chính • Bấm Tiếp ngay ngoài màn</small>
+              </div>
+              <span class="btn-xs primary">Ghim Widget</span>
+            </div>
+            <div class="doc-item apk-only-row" id="btnLockCard" style="cursor:pointer;display:none;">
+              <div class="doc-text">
+                <strong>Thẻ Flashcard trên màn hình khóa</strong>
+                <small>Bật sáng màn hình thấy ngay biển báo + đáp án • Tự đổi 30 phút/lần</small>
+              </div>
+              <span class="btn-xs ghost" id="lockCardState">Đang tắt</span>
+            </div>
+            <div class="doc-item apk-only-row" id="btnScreensaver" style="cursor:pointer;display:none;">
+              <div class="doc-text">
+                <strong>Trình bảo vệ màn hình hệ thống khi sạc</strong>
+                <small>Màn hình chờ gốc của Android tự chiếu biển báo khi cắm sạc</small>
+              </div>
+              <span class="btn-xs ghost">Cài đặt</span>
+            </div>
+          </div>
           <div class="section-card">
             <h3>Kho Câu Cần Ôn Kỹ</h3>
             <div class="stat-row">
@@ -361,7 +391,7 @@
 
           <div class="section-card">
             <h3>Cài App Android (.APK) & iPhone</h3>
-            <a class="doc-item" id="apkDownloadLink" href="https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_MagicOS11_v2.1.0.apk" download>
+            <a class="doc-item" id="apkDownloadLink" href="https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_MagicOS11_v2.2.0.apk" download>
               <div class="doc-text">
                 <strong>Tải File Android (.APK Offline)</strong>
                 <small>Đóng gói đủ 1.100 câu + Hình + 10 Video + MP3</small>
@@ -517,7 +547,34 @@
     </div>
   </div>
 
+  <!-- Fullscreen OLED StandBy Visual Flashcard Slideshow ("Màn Hình Chờ Biển Báo") -->
+  <div class="standby-overlay" id="standbyOverlay">
+    <div class="standby-top">
+      <div class="standby-clock-wrap">
+        <span class="standby-clock" id="standbyClock">10:30</span>
+        <span class="standby-pos" id="standbyPosBadge">Biển 1 / 192 • Câu 1</span>
+      </div>
+      <button class="standby-close" id="btnCloseStandby" type="button">Đóng ✕</button>
+    </div>
+
+    <div class="standby-stage">
+      <div class="standby-img-box">
+        <img id="standbyImg" src="" alt="Biển báo" />
+      </div>
+      <div class="standby-q" id="standbyQuestion"></div>
+      <div class="standby-ans" id="standbyAnswer"></div>
+      <div class="standby-bar-track"><div class="standby-bar-fill" id="standbyBarFill"></div></div>
+    </div>
+
+    <div class="standby-controls">
+      <button class="sb-btn" id="btnSbPrev" type="button">‹ Trước</button>
+      <button class="sb-btn active" id="btnSbPlayPause" type="button">|| Tự lật</button>
+      <button class="sb-btn" id="btnSbDelayMode" type="button">Đoán 3s</button>
+      <button class="sb-btn" id="btnSbNext" type="button">Tiếp ›</button>
+    </div>
+  </div>
+
   <script src="./data/questions_1100.js"></script>
-  <script src="./app.js?v=2.3"></script>
+  <script src="./app.js?v=2.4"></script>
 </body>
 </html>

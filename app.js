@@ -4,6 +4,11 @@
   const BANK = window.QUESTIONS_BANK || [];
   const STORAGE_KEY = 'tw_car_vn_roc115_state_v1';
 
+  // Questions that need eyes (sign image / option images / hazard video) — excluded from MP3 radio
+  function isVisualQ(q) {
+    return !!(q && (q.type === 'video' || q.image || (q.option_images && q.option_images.length)));
+  }
+
   // Load persisted study progress (compatible with v1 so 57/1100 progress is preserved)
   function loadState() {
     try {
@@ -107,7 +112,7 @@
       btnInstallAction.textContent = 'Tải APK';
       btnInstallAction.onclick = () => {
         window.location.href =
-          'https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_MagicOS11_v2.1.0.apk';
+          'https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_MagicOS11_v2.2.0.apk';
       };
     }
   }
@@ -151,6 +156,7 @@
   function getListByFilter(filterName, queryStr) {
     let list = BANK;
     if (filterName === 'video') list = BANK.filter((q) => q.type === 'video');
+    else if (filterName === 'visual') list = BANK.filter(isVisualQ);
     else if (filterName === 'image') list = BANK.filter((q) => !!q.image);
     else if (filterName === 'p1') list = BANK.filter((q) => q.num >= 1 && q.num <= 424);
     else if (filterName === 'p2') list = BANK.filter((q) => q.num >= 425 && q.num <= 654);
@@ -794,11 +800,32 @@
     }
   }
 
+  function updatePlaylistLabels() {
+    const cnt = (f) => getListByFilter(f, '').filter((q) => !isVisualQ(q)).length;
+    const labels = {
+      all: `${cnt('all')} câu nghe được (đã bỏ câu hình & video)`,
+      p1: `Phần 1: Quan niệm, Cồn & Mức phạt (${cnt('p1')})`,
+      p2: `Phần 2: Nhường người đi bộ & Rẽ (${cnt('p2')})`,
+      p3: `Phần 3: Cao tốc, Đèn & Kiểm tra xe (${cnt('p3')})`,
+      wrong: `Nghe lại câu từng làm sai (${cnt('wrong')})`,
+      star: `Nghe lại câu đã đánh dấu (${cnt('star')})`,
+    };
+    Array.from(playlistSel.options).forEach((o) => {
+      if (labels[o.value]) o.textContent = labels[o.value];
+    });
+  }
+
   function syncRadioList(keepIndex) {
-    radioList = getListByFilter(state.audioPlaylist, '');
+    if (state.audioPlaylist === 'video' || state.audioPlaylist === 'image' || state.audioPlaylist === 'visual') {
+      state.audioPlaylist = 'all';
+      playlistSel.value = 'all';
+      keepIndex = false;
+    }
+    radioList = getListByFilter(state.audioPlaylist, '').filter((q) => !isVisualQ(q));
     if (!keepIndex || state.audioIdx >= radioList.length) {
       state.audioIdx = 0;
     }
+    updatePlaylistLabels();
     renderRadioCard();
   }
 
@@ -1349,13 +1376,218 @@
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker
-        .register('./sw.js?v=2.3')
+        .register('./sw.js?v=2.4')
         .then((reg) => {
           if (reg && reg.update) reg.update();
         })
         .catch(() => {});
     });
   }
+
+  // ================= STANDBY SLIDESHOW ("MÀN HÌNH CHỜ BIỂN BÁO" — ALL PLATFORMS) & NATIVE WIDGETS =================
+  const SIGN_DECK = BANK.filter((q) => q.type !== 'video' && !!q.image);
+  let sbOpen = false;
+  let sbIdx = 0;
+  let sbAuto = true;
+  let sbDelayGuess = true; // true = 3s guess then 4s answer; false = always show answer 5s
+  let sbPhase = 'guess'; // 'guess' | 'answer'
+  let sbPhaseStart = 0;
+  let sbTimer = null;
+  let sbWakeLock = null;
+
+  function updateStandbyClock() {
+    const el = document.getElementById('standbyClock');
+    if (!el) return;
+    const d = new Date();
+    el.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  async function acquireStandbyWakeLock(enable) {
+    try {
+      if (enable && 'wakeLock' in navigator && !sbWakeLock) {
+        sbWakeLock = await navigator.wakeLock.request('screen');
+        sbWakeLock.addEventListener('release', () => {
+          sbWakeLock = null;
+        });
+      } else if (!enable && sbWakeLock) {
+        await sbWakeLock.release();
+        sbWakeLock = null;
+      }
+    } catch (e) {}
+  }
+
+  function renderStandbySlide() {
+    if (!SIGN_DECK.length) return;
+    updateStandbyClock();
+    const q = SIGN_DECK[sbIdx];
+    state.seen[q.id] = 1;
+    saveState();
+    refreshCounters();
+
+    document.getElementById('standbyPosBadge').textContent = `Biển ${sbIdx + 1} / ${SIGN_DECK.length} • Câu ${q.num}`;
+    const showAns = !sbDelayGuess || sbPhase === 'answer';
+    const imgPath =
+      showAns && q.option_images && q.option_images[q.answer - 1]
+        ? q.option_images[q.answer - 1]
+        : q.image;
+    document.getElementById('standbyImg').src = `./assets/${imgPath}`;
+    document.getElementById('standbyQuestion').textContent = q.question;
+
+    const ansEl = document.getElementById('standbyAnswer');
+    if (showAns) {
+      ansEl.classList.remove('guessing');
+      ansEl.textContent = `✓ Đáp án (${q.answer}): ${q.options[q.answer - 1]}`;
+    } else {
+      ansEl.classList.add('guessing');
+      ansEl.textContent = 'Nhìn biển báo đoán thử... (chạm để xem ngay)';
+    }
+
+    const playBtn = document.getElementById('btnSbPlayPause');
+    playBtn.textContent = sbAuto ? '|| Tự lật' : '▶ Tự lật';
+    playBtn.classList.toggle('active', sbAuto);
+
+    document.getElementById('btnSbDelayMode').textContent = sbDelayGuess ? 'Đoán 3s' : 'Hiện luôn';
+  }
+
+  function startStandbyPhase(phase) {
+    sbPhase = phase;
+    sbPhaseStart = Date.now();
+    renderStandbySlide();
+  }
+
+  function tickStandby() {
+    if (!sbOpen) return;
+    updateStandbyClock();
+    const bar = document.getElementById('standbyBarFill');
+    if (!sbAuto) {
+      if (bar) bar.style.width = '0%';
+      return;
+    }
+    const dur = sbDelayGuess ? (sbPhase === 'guess' ? 3000 : 4200) : 5000;
+    const elapsed = Date.now() - sbPhaseStart;
+    const pct = Math.min(100, (elapsed / dur) * 100);
+    if (bar) bar.style.width = `${pct}%`;
+
+    if (elapsed >= dur) {
+      if (sbDelayGuess && sbPhase === 'guess') {
+        startStandbyPhase('answer');
+      } else {
+        sbIdx = (sbIdx + 1) % SIGN_DECK.length;
+        startStandbyPhase(sbDelayGuess ? 'guess' : 'answer');
+      }
+    }
+  }
+
+  function openStandby() {
+    if (!SIGN_DECK.length) return;
+    sbOpen = true;
+    document.getElementById('standbyOverlay').classList.add('open');
+    acquireStandbyWakeLock(true);
+    startStandbyPhase(sbDelayGuess ? 'guess' : 'answer');
+    clearInterval(sbTimer);
+    sbTimer = setInterval(tickStandby, 100);
+  }
+
+  function closeStandby() {
+    sbOpen = false;
+    clearInterval(sbTimer);
+    document.getElementById('standbyOverlay').classList.remove('open');
+    acquireStandbyWakeLock(false);
+  }
+
+  document.getElementById('btnOpenStandby').onclick = openStandby;
+  document.getElementById('btnCloseStandby').onclick = closeStandby;
+  document.getElementById('standbyAnswer').onclick = () => {
+    if (sbDelayGuess && sbPhase === 'guess') {
+      startStandbyPhase('answer');
+    } else {
+      sbIdx = (sbIdx + 1) % SIGN_DECK.length;
+      startStandbyPhase(sbDelayGuess ? 'guess' : 'answer');
+    }
+  };
+  document.getElementById('btnSbPrev').onclick = () => {
+    sbIdx = (sbIdx - 1 + SIGN_DECK.length) % SIGN_DECK.length;
+    startStandbyPhase(sbDelayGuess ? 'guess' : 'answer');
+  };
+  document.getElementById('btnSbNext').onclick = () => {
+    sbIdx = (sbIdx + 1) % SIGN_DECK.length;
+    startStandbyPhase(sbDelayGuess ? 'guess' : 'answer');
+  };
+  document.getElementById('btnSbPlayPause').onclick = () => {
+    sbAuto = !sbAuto;
+    sbPhaseStart = Date.now();
+    renderStandbySlide();
+  };
+  document.getElementById('btnSbDelayMode').onclick = () => {
+    sbDelayGuess = !sbDelayGuess;
+    startStandbyPhase(sbDelayGuess ? 'guess' : 'answer');
+  };
+
+  // Global helper invoked when user taps a sign on the Android Home Widget or Lock-Screen Card
+  window.jumpToQuestionNum = function (qNum) {
+    const num = parseInt(qNum, 10);
+    if (!num) return;
+    if (sbOpen) closeStandby();
+    state.filter = 'all';
+    searchQuery = '';
+    searchInput.value = '';
+    searchDrawer.classList.remove('open');
+    updateSearchBadge();
+    switchTab('tab-study');
+    studyList = getListByFilter('all', '');
+    const found = studyList.findIndex((q) => q.num === num);
+    if (found >= 0) {
+      studyIdx = found;
+      tempQuizAnswer = null;
+      renderStudyCard();
+    }
+  };
+
+  (function setupNativeStudyCards() {
+    const SC = window.AndroidStudyCard;
+    if (!SC) return;
+    document.querySelectorAll('.apk-only-row').forEach((el) => {
+      el.style.display = 'flex';
+    });
+    const stateEl = document.getElementById('lockCardState');
+    function renderLock() {
+      let on = false;
+      try {
+        on = !!SC.isLockCard();
+      } catch (e) {}
+      stateEl.textContent = on ? 'Đang bật' : 'Đang tắt';
+      stateEl.className = on ? 'btn-xs primary' : 'btn-xs ghost';
+    }
+    renderLock();
+    document.getElementById('btnPinWidget').onclick = () => {
+      let ok = false;
+      try {
+        ok = !!SC.pinWidget();
+      } catch (e) {}
+      if (!ok) {
+        alert(
+          'Cách thêm Widget ra màn hình chính:\n\nChụm 2 ngón tay (hoặc nhấn giữ chỗ trống) trên màn hình chính HONOR → chọn Tiện ích (Widgets) → chọn "Ôn Thi Ô Tô TW" → kéo ra màn hình.'
+        );
+      }
+    };
+    document.getElementById('btnLockCard').onclick = () => {
+      let on = false;
+      try {
+        on = !!SC.isLockCard();
+        SC.setLockCard(!on);
+      } catch (e) {}
+      setTimeout(renderLock, 180);
+    };
+    document.getElementById('btnScreensaver').onclick = () => {
+      let ok = false;
+      try {
+        ok = !!SC.openScreensaverSettings();
+      } catch (e) {}
+      if (!ok) {
+        openStandby();
+      }
+    };
+  })();
 
   syncStudyList(false);
   syncRadioList(true);

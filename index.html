@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./icons/favicon-96.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./styles.css?v=2.1" />
+  <link rel="stylesheet" href="./styles.css?v=2.3" />
 </head>
 <body>
   <div class="app-shell">
@@ -156,19 +156,22 @@
         </div>
       </section>
 
-      <!-- TAB 2: ĐÀI MP3 RẢNH TAY (1 KHUÔN HÌNH MAGICOS MEDIA) -->
+      <!-- TAB 2: ĐÀI MP3 RẢNH TAY (1 KHUÔN HÌNH MAGICOS MEDIA — VÔ TẬN & PHÁT NỀN) -->
       <section id="tab-audio" class="tab-panel">
         <div class="player-card">
           <div class="player-top">
             <div class="player-title-wrap">
               <span class="live-wave" id="audioWaveDot"></span>
-              <strong>Đài MP3 Rảnh Tay</strong>
+              <div class="player-title-text">
+                <strong>Đài MP3 Rảnh Tay</strong>
+                <div class="player-sub-mode" id="audioBgStatusText">Phát lặp vô tận • Nghe nền tắt màn hình</div>
+              </div>
             </div>
             <span class="player-counter" id="audioCounterLabel">1 / 1100</span>
           </div>
 
           <select id="audioPlaylistSelect" class="player-select" aria-label="Chọn danh sách phát MP3">
-            <option value="all">Trọn bộ 1.100 câu (Câu 1 → Video 10)</option>
+            <option value="all">Trọn bộ 1.100 câu (Câu 1 → Video 10 • Lặp vô tận)</option>
             <option value="video">10 Câu Video nhận diện nguy hiểm</option>
             <option value="image">192 Câu Biển báo & Vạch kẻ đường</option>
             <option value="p1">Phần 1: Quan niệm, Cồn & Mức phạt (424)</option>
@@ -189,6 +192,11 @@
           </div>
 
           <div class="player-footer">
+            <div class="player-mode-bar">
+              <button class="mode-chip active" id="btnAudioLoopMode" type="button" title="Chế độ lặp">∞ Lặp toàn bộ</button>
+              <button class="mode-chip" id="btnAudioSleepTimer" type="button" title="Hẹn giờ tự tắt">Không giới hạn</button>
+            </div>
+
             <div class="player-controls">
               <button class="p-btn" id="btnAudioPrev" type="button" title="Câu trước" aria-label="Câu trước">
                 <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
@@ -353,7 +361,7 @@
 
           <div class="section-card">
             <h3>Cài App Android (.APK) & iPhone</h3>
-            <a class="doc-item" id="apkDownloadLink" href="https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_MagicOS11_v2.0.2.apk" download>
+            <a class="doc-item" id="apkDownloadLink" href="https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_MagicOS11_v2.1.0.apk" download>
               <div class="doc-text">
                 <strong>Tải File Android (.APK Offline)</strong>
                 <small>Đóng gói đủ 1.100 câu + Hình + 10 Video + MP3</small>
@@ -510,6 +518,6 @@
   </div>
 
   <script src="./data/questions_1100.js"></script>
-  <script src="./app.js?v=2.0"></script>
+  <script src="./app.js?v=2.3"></script>
 </body>
 </html>

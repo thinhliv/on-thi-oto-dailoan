@@ -1,9 +1,9 @@
-const CACHE_NAME = 'tw-driving-vn-roc115-magicos11-v2.1';
+const CACHE_NAME = 'tw-driving-vn-roc115-magicos11-v2.3';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2.1',
-  './app.js?v=2.0',
+  './styles.css?v=2.3',
+  './app.js?v=2.3',
   './manifest.webmanifest',
   './data/questions_1100.js',
   './icons/icon-192.png',

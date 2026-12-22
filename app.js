@@ -21,6 +21,7 @@
           audioPlaylist: p.audioPlaylist || 'all',
           audioIdx: p.audioIdx || 0,
           audioRate: p.audioRate || 1,
+          audioLoopMode: p.audioLoopMode || 'all',
           examHistory: p.examHistory || [],
           hideInstall: p.hideInstall || false,
         };
@@ -37,6 +38,7 @@
       audioPlaylist: 'all',
       audioIdx: 0,
       audioRate: 1,
+      audioLoopMode: 'all',
       examHistory: [],
       hideInstall: false,
     };
@@ -105,7 +107,7 @@
       btnInstallAction.textContent = 'Tải APK';
       btnInstallAction.onclick = () => {
         window.location.href =
-          'https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_MagicOS11_v2.0.2.apk';
+          'https://github.com/thinhliv/on-thi-oto-dailoan/releases/download/v1.15.0/OnThiOtoDaiLoan_MagicOS11_v2.1.0.apk';
       };
     }
   }
@@ -646,18 +648,151 @@
     document.getElementById('imgLightbox').classList.remove('open');
   };
 
-  // ================= TAB 2: HANDS-FREE MP3 RADIO =================
+  // ================= TAB 2: INFINITE HANDS-FREE MP3 RADIO (24/7 BACKGROUND) =================
   const radioAudio = new Audio();
   radioAudio.preload = 'auto';
+  radioAudio.playsInline = true;
+
+  const preloadAudio = new Audio();
+  preloadAudio.preload = 'auto';
+
+  // Tiny in-memory 0.5s 8kHz mono silent PCM WAV loop keeps iOS/Android OS AudioSession alive across track switches
+  function createSilentWavUrl() {
+    const sampleRate = 8000;
+    const numSamples = 4000;
+    const buf = new ArrayBuffer(44 + numSamples);
+    const view = new DataView(buf);
+    function writeStr(off, s) {
+      for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    }
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate, true);
+    view.setUint16(32, 1, true);
+    view.setUint16(34, 8, true);
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples, true);
+    const bytes = new Uint8Array(buf, 44);
+    bytes.fill(128);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  const keepAliveAudio = new Audio();
+  keepAliveAudio.src = createSilentWavUrl();
+  keepAliveAudio.loop = true;
+  keepAliveAudio.volume = 0.01;
+  keepAliveAudio.playsInline = true;
+
   let radioList = [];
   let radioPlaying = false;
-  let radioNextTimer = null;
+  let stallWatchdog = null;
+  let sleepTotalMin = 0; // 0 = infinite forever (no limit!)
+  let sleepDeadlineMs = 0;
+  let sleepTicker = null;
 
   const PLAY_SVG_PATH = '<path d="M8 5v14l11-7z"></path>';
   const PAUSE_SVG_PATH = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>';
 
   const playlistSel = document.getElementById('audioPlaylistSelect');
   playlistSel.value = state.audioPlaylist || 'all';
+
+  function notifyNativeBgAudio(playing, q) {
+    try {
+      if (window.AndroidBgAudio && typeof window.AndroidBgAudio.setPlaying === 'function') {
+        if (playing && q) {
+          const title =
+            q.type === 'video' ? `Đài MP3 • Video ${q.video_num}` : `Đài MP3 • Câu ${q.num} / 1090`;
+          const sub = `Đáp án (${q.answer}) • Đang phát nền liên tục`;
+          window.AndroidBgAudio.setPlaying(true, title, sub);
+        } else {
+          window.AndroidBgAudio.setPlaying(false, '', '');
+        }
+      }
+    } catch (e) {}
+  }
+
+  function startKeepAliveLoop() {
+    try {
+      if (keepAliveAudio.paused) {
+        keepAliveAudio.play().catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  function stopKeepAliveLoop() {
+    try {
+      keepAliveAudio.pause();
+    } catch (e) {}
+  }
+
+  function updateLoopAndSleepUI() {
+    const loopBtn = document.getElementById('btnAudioLoopMode');
+    const sleepBtn = document.getElementById('btnAudioSleepTimer');
+    const statusText = document.getElementById('audioBgStatusText');
+    const mode = state.audioLoopMode || 'all';
+
+    if (loopBtn) {
+      if (mode === 'one') loopBtn.textContent = '1↺ Lặp 1 câu';
+      else if (mode === 'shuffle') loopBtn.textContent = '⇄ Ngẫu nhiên';
+      else loopBtn.textContent = '∞ Lặp toàn bộ';
+      loopBtn.classList.add('active');
+    }
+
+    if (sleepBtn) {
+      if (sleepTotalMin <= 0) {
+        sleepBtn.textContent = 'Hẹn tắt: Không';
+        sleepBtn.classList.remove('active');
+      } else {
+        const remMin = sleepDeadlineMs
+          ? Math.max(1, Math.ceil((sleepDeadlineMs - Date.now()) / 60000))
+          : sleepTotalMin;
+        sleepBtn.textContent = `Tắt sau ${remMin}p`;
+        sleepBtn.classList.add('active');
+      }
+    }
+
+    if (statusText) {
+      const modeDesc =
+        mode === 'one'
+          ? 'Lặp liên tục 1 câu'
+          : mode === 'shuffle'
+          ? 'Trộn ngẫu nhiên vô tận'
+          : 'Lặp vô tận • Nghe nền tắt màn hình';
+      statusText.textContent = radioPlaying ? `Đang phát nền • ${modeDesc}` : modeDesc;
+    }
+  }
+
+  function computeNextRadioIndex(currentIdx) {
+    if (!radioList.length) return 0;
+    const mode = state.audioLoopMode || 'all';
+    if (mode === 'one') return currentIdx;
+    if (mode === 'shuffle' && radioList.length > 1) {
+      let next = currentIdx;
+      for (let tries = 0; tries < 5 && next === currentIdx; tries++) {
+        next = Math.floor(Math.random() * radioList.length);
+      }
+      return next;
+    }
+    return (currentIdx + 1) % radioList.length;
+  }
+
+  function preloadNextTrack() {
+    if (!radioList.length) return;
+    const nextIdx = computeNextRadioIndex(state.audioIdx);
+    const nextQ = radioList[nextIdx];
+    if (nextQ) {
+      preloadAudio.src = `./assets/mp3/${nextQ.id}.mp3`;
+      try {
+        preloadAudio.load();
+      } catch (e) {}
+    }
+  }
 
   function syncRadioList(keepIndex) {
     radioList = getListByFilter(state.audioPlaylist, '');
@@ -673,6 +808,8 @@
     const waveDot = document.getElementById('audioWaveDot');
     if (playSvg) playSvg.innerHTML = radioPlaying ? PAUSE_SVG_PATH : PLAY_SVG_PATH;
     if (waveDot) waveDot.classList.toggle('playing', radioPlaying);
+
+    updateLoopAndSleepUI();
 
     document.querySelectorAll('.speed-pill').forEach((b) => {
       b.classList.toggle('active', parseFloat(b.dataset.rate) === (state.audioRate || 1));
@@ -710,8 +847,35 @@
     }
   }
 
+  function advanceNextImmediately() {
+    if (!radioPlaying || !radioList.length) return;
+    if (sleepTotalMin > 0 && sleepDeadlineMs > 0 && Date.now() >= sleepDeadlineMs) {
+      sleepTotalMin = 0;
+      sleepDeadlineMs = 0;
+      stopRadio();
+      return;
+    }
+    state.audioIdx = computeNextRadioIndex(state.audioIdx);
+    saveState();
+    // Synchronous transition inside 'ended' preserves OS background audio privileges infinitely!
+    playCurrentRadioTrack();
+  }
+
+  function armStallWatchdog(q) {
+    clearTimeout(stallWatchdog);
+    stallWatchdog = setTimeout(() => {
+      if (!radioPlaying) return;
+      // If network ever stalls for >25s while nothing is playing, recover automatically
+      if (radioAudio.paused || radioAudio.ended || radioAudio.readyState < 2) {
+        radioAudio.play().catch(() => {
+          speakFallback(q, advanceNextImmediately);
+        });
+      }
+    }, 25000);
+  }
+
   function playCurrentRadioTrack() {
-    clearTimeout(radioNextTimer);
+    clearTimeout(stallWatchdog);
     const q = radioList[state.audioIdx];
     if (!q) {
       stopRadio();
@@ -720,19 +884,24 @@
     singleAudio.pause();
     singlePlayingId = null;
     radioPlaying = true;
+    startKeepAliveLoop();
+    notifyNativeBgAudio(true, q);
+
     state.seen[q.id] = 1;
     saveState();
     refreshCounters();
     renderRadioCard();
+    preloadNextTrack();
 
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: q.type === 'video' ? `Câu Video ${q.video_num}` : `Câu ${q.num} / 1090`,
-          artist: 'Ôn Thi Ô Tô Đài Loan (ROC 115)',
+          artist: 'Đài MP3 Ôn Thi Ô Tô TW (Lặp vô tận)',
           album: q.part,
           artwork: [{ src: './icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
         });
+        navigator.mediaSession.playbackState = 'playing';
         navigator.mediaSession.setActionHandler('previoustrack', () => stepRadio(-1));
         navigator.mediaSession.setActionHandler('nexttrack', () => stepRadio(1));
         navigator.mediaSession.setActionHandler('pause', () => stopRadio());
@@ -740,38 +909,81 @@
       } catch (e) {}
     }
 
-    const advanceNext = () => {
-      if (!radioPlaying) return;
-      radioNextTimer = setTimeout(() => {
-        if (!radioPlaying) return;
-        state.audioIdx = (state.audioIdx + 1) % radioList.length;
-        saveState();
-        playCurrentRadioTrack();
-      }, 500);
-    };
-
     radioAudio.src = `./assets/mp3/${q.id}.mp3`;
     radioAudio.playbackRate = state.audioRate || 1;
-    radioAudio.onended = advanceNext;
-    radioAudio.onerror = () => speakFallback(q, advanceNext);
-    radioAudio.play().catch(() => speakFallback(q, advanceNext));
+    radioAudio.onended = advanceNextImmediately;
+    radioAudio.onerror = () => speakFallback(q, advanceNextImmediately);
+    armStallWatchdog(q);
+    radioAudio.play().catch(() => speakFallback(q, advanceNextImmediately));
   }
 
   function stopRadio() {
-    clearTimeout(radioNextTimer);
+    clearTimeout(stallWatchdog);
     radioPlaying = false;
     radioAudio.pause();
+    stopKeepAliveLoop();
+    notifyNativeBgAudio(false, null);
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'paused';
+      } catch (e) {}
+    }
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     renderRadioCard();
   }
 
   function stepRadio(delta) {
     if (!radioList.length) return;
-    state.audioIdx = (state.audioIdx + delta + radioList.length) % radioList.length;
+    if ((state.audioLoopMode === 'shuffle') && delta > 0 && radioList.length > 1) {
+      state.audioIdx = computeNextRadioIndex(state.audioIdx);
+    } else {
+      state.audioIdx = (state.audioIdx + delta + radioList.length) % radioList.length;
+    }
     saveState();
     if (radioPlaying) playCurrentRadioTrack();
     else renderRadioCard();
   }
+
+  document.getElementById('btnAudioLoopMode').onclick = () => {
+    const order = ['all', 'shuffle', 'one'];
+    const cur = state.audioLoopMode || 'all';
+    state.audioLoopMode = order[(order.indexOf(cur) + 1) % order.length];
+    saveState();
+    preloadNextTrack();
+    updateLoopAndSleepUI();
+  };
+
+  document.getElementById('btnAudioSleepTimer').onclick = () => {
+    const steps = [0, 30, 60, 90];
+    const idx = steps.indexOf(sleepTotalMin);
+    sleepTotalMin = steps[(idx + 1) % steps.length];
+    clearInterval(sleepTicker);
+    if (sleepTotalMin > 0) {
+      sleepDeadlineMs = Date.now() + sleepTotalMin * 60000;
+      sleepTicker = setInterval(() => {
+        if (sleepTotalMin > 0 && sleepDeadlineMs > 0 && Date.now() >= sleepDeadlineMs) {
+          sleepTotalMin = 0;
+          sleepDeadlineMs = 0;
+          clearInterval(sleepTicker);
+          if (radioPlaying) stopRadio();
+          else updateLoopAndSleepUI();
+        } else {
+          updateLoopAndSleepUI();
+        }
+      }, 15000);
+    } else {
+      sleepDeadlineMs = 0;
+    }
+    updateLoopAndSleepUI();
+  };
+
+  // Auto-resume safeguard if OS momentarily interrupts audio (e.g. incoming notification chime)
+  document.addEventListener('visibilitychange', () => {
+    if (radioPlaying && radioAudio.paused && !radioAudio.ended) {
+      startKeepAliveLoop();
+      radioAudio.play().catch(() => {});
+    }
+  });
 
   playlistSel.onchange = () => {
     state.audioPlaylist = playlistSel.value;
@@ -1137,7 +1349,7 @@
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker
-        .register('./sw.js?v=2.0')
+        .register('./sw.js?v=2.3')
         .then((reg) => {
           if (reg && reg.update) reg.update();
         })

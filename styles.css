@@ -791,13 +791,63 @@ button, input, select {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .player-title-wrap {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 14px;
+  flex: 1;
+  min-width: 0;
+}
+
+.player-title-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.player-title-text strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-sub-mode {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #93C5FD;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-mode-bar {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+}
+
+.mode-chip {
+  height: 25px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: #E2E8F0;
+  font-size: 11px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mode-chip.active {
+  background: rgba(0, 196, 132, 0.2);
+  border-color: rgba(0, 229, 153, 0.5);
+  color: #6EE7B7;
 }
 
 .live-wave {
@@ -812,6 +862,8 @@ button, input, select {
 }
 
 .player-counter {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 11.5px;
   font-weight: 600;
   color: #93C5FD;
